@@ -37,6 +37,7 @@
         <style>
 
         /*  レトロなフィルター by VS code's AI  */
+        
         #GameCanvas {
             touch-action: none;
             filter: blur(0.5px) contrast(1.2) brightness(1.1);
@@ -67,32 +68,70 @@
             font-size: 1.3rem;
         }
 
-        img.howToPlayIMG{
-            width: 200%;
-            height: 200%;
+        img{
             /* for Chrome, Edge, Safari*/
             image-rendering: pixelated;
             /* for Firefox */
             image-rendering: crisp-edges;
-            
-
         }
-        
+        img.howToPlayIMG{
+            width: 200%;
+            height: 200%;
+        }
+        /*
+        img#speakerIMG{
+            width: 24px;
+            height: 24px;
+            object-fit: cover;
+            object-position: 0% 0%;
+        }
+        */
         #howToTitle{
             font-size: 1.5rem;
+        }
+
+        .debug {
+            display: block;
+            margin-top: 5px;
+            margin-bottom: 5px;
+        }
+
+        button#speakerSwitchOn{
+            display: block;
+            margin-top: 5px;
+            margin-bottom: 5px;
+            font-size: 1em;
+            padding: 0.5em 0.5em;
+            background-color: rgb(128, 128, 255);
+        }
+
+        button#speakerSwitchOff{
+            display: block;
+            margin-top: 5px;
+            margin-bottom: 5px;
+            font-size: 1em;
+            padding: 0.5em 0.5em;
+            background-color: rgb(255, 128, 128);
         }
 
         </style>
 
     </head>
     <body>
+
         <canvas id = "GameCanvas" width = "720" Height = "540"></canvas>
 
         <div class="texts">
-            <button id="debugButton">デバッグモード：オン</button><br>
-            <button id="playerInvincible">無敵モード：オン</button><br>
-            <button id="cameraTest">カメラモード：だいたい追従</button><br>
+            <!--<img id="speakerIMG" src="./assets/imgs/Speaker.png"><br>-->
+            
+            <button id="speakerSwitchOff" >サウンド：オフ</button>
+        
+            <button id="debugButton" class ="debug">デバッグモード：オン</button>
+            <button id="playerInvincible" class ="debug">無敵モード：オン</button>
+            <button id="cameraTest" class ="debug">カメラモード：だいたい追従</button>
+            
             <h2 id="howToTitle">＜操作方法＞</h2>
+        
             <p>
                 ＜デバッグ用めっせーじ＞<br>
                 ＊水色の枠は「そのオブジェクトのグラフィック描画範囲」である。<br>

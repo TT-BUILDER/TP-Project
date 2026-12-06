@@ -359,6 +359,7 @@ export class EnemyManager {
     }
     Disable(){
         this.EnFlag = false;
+        console.log("Effect Disabled");
         let Unactivate = this.spriteList.filter(
             function(npc){
                 return npc.active == true;
@@ -369,6 +370,7 @@ export class EnemyManager {
     }
     Enable(){
         this.EnFlag = true;
+        console.log("Effect Enabled");
     }
 
 
@@ -419,6 +421,7 @@ export class EffectManager {
     }
     Disable(){
         this.EfFlag = false;
+        console.log("Effect Disabled");
         let Unactivate = this.spriteList.filter(
             function(npc){
                 return npc.active == true;
@@ -429,12 +432,12 @@ export class EffectManager {
     }
     Enable(){
         this.EfFlag = true;
+        console.log("Effect Enabled");
     }
 
 
 }
 
-//Debug End
 export class sprite {
     /**
      * @param {Number} px ポジションｘ
@@ -484,6 +487,7 @@ export class sprite {
         this.vx = 0;
         this.vy = 0;
         this.vz = 0;
+        this.speedLim = false;
         this.ovx = 0;
         this.ovy = 0;
         this.ovz = 0;
@@ -506,6 +510,7 @@ export class sprite {
         this.stop = false;
         this.showflag = true;
         this.direction = 0;
+        this.renderShadow = true;
         this.myImg = new imgData(img.imgList["null"]);
 
         this.unitGraphicSizeX = this.myImg.imageData.width;
@@ -636,12 +641,13 @@ export class sprite {
      * @param {String} style カラースタイル。
      * @param {boolean} ShowHP HPを表示するかどうか（デバッグ）
      * @param {boolean} ShowShadow 影を表示するかどうか
+     * @param {boolean} showImg 画像を表示するかどうか
      * @param {Number} imgStX 画像の切り取り開始点X
      * @param {Number} imgStY 画像の切り取り開始点Y
      * @param {Number} imgSX 画像の切り取りサイズX
      * @param {Number} imgSY 画像の切り取りサイズY
      */
-    RenderMyself(CamX,CamY,style,ShowHP = false,ShowShadow = true,showImg = true,imgStX = this.myImg.trimStX,imgStY = this.myImg.trimStY,imgSX = this.myImg.trimSizeX, imgSY = this.myImg.trimSizeY){
+    RenderMyself(CamX,CamY,style,ShowHP = false,showImg = true,imgStX = this.myImg.trimStX,imgStY = this.myImg.trimStY,imgSX = this.myImg.trimSizeX, imgSY = this.myImg.trimSizeY){
         
         if (!actionStop && !isPause){
             this.invincibleTime--;
@@ -655,7 +661,7 @@ export class sprite {
         const RenSprY = this.py + CamY + this.pz + this.visualPY;
         
         //影
-        if (ShowShadow) {
+        if (this.renderShadow) {
             NowCTX.beginPath();
             let Alpha = 25;//+this.pz*0.2;
             if (Alpha < 0) Alpha = 0;
@@ -787,6 +793,10 @@ export class sprite {
         }
             
         
+    }
+
+    setRenderShadow(flag){
+        this.renderShadow = !!flag;
     }
 
     setGravity(gravity){
@@ -972,7 +982,20 @@ export class sprite {
         if (Math.round(this.vx*10) == 0) this.vx = 0;
         if (Math.round(this.vy*10) == 0) this.vy = 0;
         if (Math.round(this.vz*10) == 0) this.vz = 0;
+        
+        if (this.speedLim && Math.hypot(this.vx,this.vy) > this.Speed/5*2){
+            const [vx,vy] = vectorNormalizer(this.vx,this.vy);
+
+            this.vx = vx*this.Speed/5*2;
+            this.vy = vy*this.Speed/5*2;
+
+        }
     }
+
+    setSpeedLim(flag){
+        this.speedLim = !!flag;
+    }
+
     /**
      * @param {Number} vx セットするベクターX
      * @param {Number} vy セットするベクターY
@@ -1255,6 +1278,7 @@ export class Enemy extends sprite {
         this.stop = false;
         this.showflag = true;
         this.direction = 0;
+        this.renderShadow = true;
         this.myImg = new imgData(img.imgList["null"]);
         this.showShadow = true;
 
@@ -1340,7 +1364,7 @@ export class Enemy extends sprite {
      */
     EnemyAction(ColMap,TILESIZE,idx = null){
         switch (this.type) {
-            //rocks - 小さい岩。飛ぶ向きはspawn関数の引数に持たせよう
+            //小さい岩。飛ぶ向きはspawn関数の引数に持たせよう
             case "rocks":
                 
                 if (!this.initalized) {
@@ -1365,7 +1389,7 @@ export class Enemy extends sprite {
                 this.EnMove(ColMap,TILESIZE);
                 
                 break;
-            //stone - 地を滑る岩。
+            //地を滑る岩。
             case "stone":
                 if (this.collisionState & 0b10000 == 0b10000) {
                     this.ZAxisJump(randInt(-4,-6));
@@ -1482,6 +1506,18 @@ export class Enemy extends sprite {
                 break;
             //投げられた雪玉
             case "throwSnow":
+                if (!this.initalized){
+
+                    this.myImg.setImage(img.imgList["NPC_snowBall_assets"]);
+                    this.myImg.trimStX = 0;
+                    this.myImg.trimStY = 0;
+                    this.myImg.trimSizeX = 32;
+                    this.myImg.trimSizeY = 32;
+                    this.unitGraphicSizeX = this.myImg.trimSizeX;
+                    this.unitGraphicSizeY = this.myImg.trimSizeY;
+
+                    this.initalized = true;
+                }
                 this.EnMove(ColMap,TILESIZE);
 
                 this.setGravity(0.2);
@@ -1498,7 +1534,7 @@ export class Enemy extends sprite {
                             0,
                             TILESIZE/3,
                             TILESIZE/3,
-                            TILESIZE,
+                            TILESIZE/3,
                             "particle_snow",
                             randFloat(-4,4)+Math.sign(this.vx)*Math.random()*Math.abs(this.vx),
                             randFloat(-4,4)+Math.sign(this.vy)*Math.random()*Math.abs(this.vy),
@@ -1507,15 +1543,58 @@ export class Enemy extends sprite {
                     }
                     this.Unactivate();
                 }
+
+                if (Math.hypot(this.vx,this.vy) >= 3){
+                    //ふざけない
+                    //this.animationState = "YA-HOO!";
+                    this.animationState = "shooting";
+                } else {
+                    this.animationState = "stable";
+                }
+
+                switch (this.animationState) {
+                    case "YA-HOO!":
+                    case "shooting":
+                        if (fpsFrameCount%2==0){
+                            if (this.animationFrame == 2){
+                                this.animationFrame = 1;
+                            } else {
+                                this.animationFrame = 2;
+                            }
+                        }
+                        break;
+                    case "stable":
+                        this.animationFrame = 0;
+                        break;
+                    default:
+                        console.warn("something happened at npc throwSnow");
+                        this.animationFrame = 0;
+                        break;
+                }
+
+                this.myImg.trimStX = this.animationFrame*this.unitGraphicSizeX;
+
                 break;
             //落ちてくるツララ
             case "icicle":
+                if (!this.initalized){
+
+                    this.myImg.setImage(img.imgList["NPC_icicle_assets"]);
+                    this.myImg.trimStX = 0;
+                    this.myImg.trimStY = 0;
+                    this.myImg.trimSizeX = 32;
+                    this.myImg.trimSizeY = 128;
+                    this.unitGraphicSizeX = this.myImg.trimSizeX;
+                    this.unitGraphicSizeY = this.myImg.trimSizeY;
+
+                    this.initalized = true;
+                }
                 if (this.memory[0]){
                     this.setPos(this.px,this.py,-360);
                     this.memory[0] = 0;
                 }
                 this.EnMove(ColMap,TILESIZE);
-                this.setGravity(1);
+                this.setGravity(0.5);
                 
                 if (this.hitCheck(player.px,player.py,player.pz,player.sx,player.sy,player.sz)){
                     player.damage(1,this.px,this.py);
@@ -1548,11 +1627,24 @@ export class Enemy extends sprite {
                     this.memory.unshift(0);
                     this.memory.unshift(0);
                 }
-                this.EnMove(ColMap,TILESIZE);
+                
+                if (!this.initalized){
+
+                    this.myImg.setImage(img.imgList["NPC_snowBall_assets"]);
+                    this.myImg.trimStX = 0;
+                    this.myImg.trimStY = 0;
+                    this.myImg.trimSizeX = 32;
+                    this.myImg.trimSizeY = 32;
+                    this.unitGraphicSizeX = this.myImg.trimSizeX;
+                    this.unitGraphicSizeY = this.myImg.trimSizeY;
+
+                    this.initalized = true;
+                }
+
                 const distX = Math.abs(this.px - player.px);
                 const distY = Math.abs(this.py - player.py);    
-                const nowDist = (distX**2+distY**2)**0.5
-                const lastDist = (this.memory[3]**2+this.memory[4]**2)**0.5;
+                const nowDist = Math.hypot(distX,distY);//(distX**2+distY**2)**0.5
+                const lastDist = Math.hypot(this.memory[3],this.memory[4]);//(this.memory[3]**2+this.memory[4]**2)**0.5;
 
                 if (this.hitCheck(
                     player.px,
@@ -1567,7 +1659,31 @@ export class Enemy extends sprite {
                         player.vx*2,
                         player.vy*2
                     );
-                
+
+                    //不安定だから消すゾ
+                    if (false && this.sz < TILESIZE*2){
+                        this.setSize(
+                            this.sx+(this.sx*0.01),
+                            this.sy+(this.sy*0.01),
+                            this.sz+(this.sz*0.01),
+                        );
+                        const playerVecLen = Math.hypot(player.vx*2,player.vy*2);
+                        let randX = 0;
+                        let randY = 0;
+                        let tryCount = 0;
+                        while (tryCount < 65536 && hitWallCheck(ColMap,TILESIZE,this.px + randX,this.py + randY,this.sx,this.sy)){
+                            
+                            randX = randFloat(-playerVecLen,playerVecLen);
+                            randY = randFloat(-playerVecLen,playerVecLen);
+                            tryCount++;
+                        }
+                        if (tryCount >= 65536){
+                            console.warn("too many while loop!");
+                        }
+                        this.vx += randX;
+                        this.vy += randY;
+                    }
+                    
                 }
                 this.memory[3] = distX;
                 this.memory[4] = distY;
@@ -1582,35 +1698,38 @@ export class Enemy extends sprite {
                         plaAttackAABB.sx,
                         plaAttackAABB.sy,
                         plaAttackAABB.sz
-                    ) && this.pz >= 0){
-                        let dist = ((this.px-player.px)**2+(this.py-player.py)**2)**0.5
+                ) && this.pz >= 0){
+                
+                    let dist = Math.hypot(this.px-player.px,this.py-player.py);//((this.px-player.px)**2+(this.py-player.py)**2)**0.5
+                
                     this.setVector(
                         (this.px-player.px)/dist*6*(1.5*this.sx/TILESIZE),
                         (this.py-player.py)/dist*6*(1.5*this.sy/TILESIZE)
                     );
+                
                     this.memory[1] = this.vx;
                     this.memory[2] = this.vy;
                     this.ZAxisJump(-4);
                     this.memory[0] = plaAttackAABB.direction;
                     
-                    if (this.sx >= TILESIZE/2){
+                    if (this.sx >= TILESIZE*2/3){
                         EfM.spawnNPC(
-                                this.px,
-                                this.py,
-                                0,
-                                TILESIZE/2,
-                                TILESIZE/2,
-                                TILESIZE,
-                                "particle_ice",
-                                randFloat(-4,4)+Math.sign(this.vx)*Math.random()*Math.abs(this.vx),
-                                randFloat(-4,4)+Math.sign(this.vy)*Math.random()*Math.abs(this.vy),
-                                -4-Math.random()*2
-                            )
+                            this.px,
+                            this.py,
+                            0,
+                            TILESIZE/2,
+                            TILESIZE/2,
+                            TILESIZE/2,
+                            "particle_snow",
+                            randFloat(-4,4)+Math.sign(this.vx)*Math.random()*Math.abs(this.vx),
+                            randFloat(-4,4)+Math.sign(this.vy)*Math.random()*Math.abs(this.vy),
+                            -4-Math.random()*2
+                        )
                         this.setSize(
-                                this.sx-(this.sx*0.1),
-                                this.sy-(this.sy*0.1),
-                                this.sz-(this.sz*0.1),
-                            )
+                            this.sx-(this.sx*0.075),
+                            this.sy-(this.sy*0.075),
+                            this.sz-(this.sz*0.075),
+                        );
                     } else {
                         for (let i = 0; i<4; i++){
                             EfM.spawnNPC(
@@ -1619,8 +1738,8 @@ export class Enemy extends sprite {
                                 0,
                                 TILESIZE/2,
                                 TILESIZE/2,
-                                TILESIZE,
-                                "particle_ice",
+                                TILESIZE/2,
+                                "particle_snow",
                                 randFloat(-4,4)+Math.sign(this.vx)*Math.random()*Math.abs(this.vx),
                                 randFloat(-4,4)+Math.sign(this.vy)*Math.random()*Math.abs(this.vy),
                                 -4-Math.random()*2
@@ -1628,6 +1747,24 @@ export class Enemy extends sprite {
                         }
                         this.Unactivate();
                     }
+                }
+
+                if (this.sx < TILESIZE*2/3){
+                    for (let i = 0; i<4; i++){
+                        EfM.spawnNPC(
+                            this.px,
+                            this.py,
+                            0,
+                            TILESIZE/2,
+                            TILESIZE/2,
+                            TILESIZE/2,
+                            "particle_snow",
+                            randFloat(-4,4)+Math.sign(this.vx)*Math.random()*Math.abs(this.vx),
+                            randFloat(-4,4)+Math.sign(this.vy)*Math.random()*Math.abs(this.vy),
+                            -4-Math.random()*2
+                        )
+                    }
+                    this.Unactivate();
                 }
                 this.slowDown(12);
                 /*
@@ -1679,8 +1816,8 @@ export class Enemy extends sprite {
                                     0,
                                     TILESIZE/2,
                                     TILESIZE/2,
-                                    TILESIZE,
-                                    "particle_ice",
+                                    TILESIZE/2,
+                                    "particle_snow",
                                     randFloat(-4,4)+Math.sign(this.vx)*Math.random()*Math.abs(this.vx),
                                     randFloat(-4,4)+Math.sign(this.vy)*Math.random()*Math.abs(this.vy),
                                     -4-Math.random()*2
@@ -1697,6 +1834,40 @@ export class Enemy extends sprite {
                         }
                     }
                 }
+                
+                if (Math.hypot(this.vx,this.vy) >= 3){
+                    //ふざけない
+                    //this.animationState = "YA-HOO!";
+                    this.animationState = "shooting";
+                } else {
+                    this.animationState = "stable";
+                }
+
+                switch (this.animationState) {
+                    case "YA-HOO!":
+                    case "shooting":
+                        if (fpsFrameCount%2==0){
+                            if (this.animationFrame == 2){
+                                this.animationFrame = 1;
+                            } else {
+                                this.animationFrame = 2;
+                            }
+                        }
+                        break;
+                    case "stable":
+                        this.animationFrame = 0;
+                        break;
+                    default:
+                        console.warn("something happened at npc throwSnow");
+                        this.animationFrame = 0;
+                        break;
+                }
+
+                this.myImg.trimStX = this.animationFrame*this.unitGraphicSizeX;
+
+
+                this.EnMove(ColMap,TILESIZE);
+
                 break;
             //地面から生える根っこ
             case "root_spear":
@@ -2084,6 +2255,7 @@ export class Enemy extends sprite {
                 } else {
                     if (!this.initalized){
 
+                        this.setRenderShadow(false);
                         this.myImg.setImage(img.imgList["NPC_beam"]);
                         this.myImg.trimStX = 0;
                         this.myImg.trimStY = 0;
@@ -2128,7 +2300,7 @@ export class Enemy extends sprite {
                         }
 
                         this.setSize(
-                            this.defaultSX+(1000),
+                            this.defaultSX+2000,
                             TILESIZE/4,
                             TILESIZE/4
                         );
@@ -2153,7 +2325,7 @@ export class Enemy extends sprite {
                         this.EnMove(ColMap,TILESIZE,true,false);
 
                         const timeDiv = ( this.memory[4]-this.memory[3] ) / this.memory[4];
-                        const multLen = 1000*timeDiv;
+                        const multLen = 2000*timeDiv;
 
                         this.setSize(
                             this.defaultSX+( multLen ),
@@ -2230,8 +2402,6 @@ export class Enemy extends sprite {
                         //消える際の分厚さ [10]
                         this.memory.push(0);
 
-                        //this.myImg.roll = this.memory[0];
-                        
                         //手動プロパティ書き換え
                         //（本来はthis.EnMoveメソッドを使う）
                         this.initalized = true;
@@ -2251,6 +2421,8 @@ export class Enemy extends sprite {
                         const beamMaxFrame = 30;
 
                         if (this.memory[9] <= 0){
+
+                            if (!this.memory[0]) this.memory[0] = Math.floor((ATAN2(player.px-this.px,player.py-this.py)+360)%360);
 
                             const [tvx,tvy] = vectorRotation([this.sx*0.6,0],this.memory[0]);
 
@@ -2327,6 +2499,7 @@ export class Enemy extends sprite {
                 }
                 if (!this.initalized){
 
+                    this.setRenderShadow(false);
                     this.myImg.setImage(img.imgList["NPC_brightTower"]);
                     this.myImg.trimStX = 0;
                     this.myImg.trimStY = 0;
@@ -2487,17 +2660,9 @@ export class Enemy extends sprite {
                         );
                     }
                     this.initalized = true;
-                    console.log(this.memory[5]);
+                    //console.log(this.memory[5]);
                 }
 
-                /*
-                this.memory[3] = Math.hypot(
-                    ((plaAttackAABB.px)-(this.px)),
-                    ((plaAttackAABB.py)-(this.py)),
-                    ((plaAttackAABB.pz)-(this.pz)),
-                );
-                */
-                
                 this.setPos(
                     this.memory[0].px,
                     this.memory[0].py+2,
@@ -2550,9 +2715,19 @@ export class Enemy extends sprite {
                 //加算と縛り
                 this.memory[1] = ( this.memory[1] + 4 )%180;
                 
+                /*
                 if (!this.memory[5].some( obj => obj.active == true)){
                     this.memory[0].active = false;
                     this.Unactivate();
+                }
+                */
+                const allivebarrierCount = this.memory[5].filter( obj => obj.active == true ).length;
+
+                if (allivebarrierCount <= 0){
+                    this.memory[0].active = false;
+                    this.Unactivate();
+                } else if (allivebarrierCount <= 2){
+                    this.memory[0].halfOut = true;
                 }
 
                 break;
@@ -2568,11 +2743,18 @@ export class Enemy extends sprite {
                     this.memory.push(0);
                     //ダメージ点滅 [4]
                     this.memory.push(0);
+                    //ビームを放ってよいか（0：よい） [5]
+                    this.memory.push(0);
                     this.setSize(
                         this.sx,
                         this.sy,
                         this.sz
                     );
+                    this.pz = 0;
+                    this.defaultSX = this.sx;
+                    this.defaultSY = this.sy;
+                    this.defaultSZ = this.sz;
+                    this.initalized = true;
                 }
 
                 this.memory[3] = Math.hypot(
@@ -2607,7 +2789,8 @@ export class Enemy extends sprite {
                     this.sy,
                     this.sz
                 )){
-                    player.setVectorNoLimit(player.vx*-1,player.vy*-1,(player.pz-this.pz)/6);
+                    //player.setVectorNoLimit(player.vx*-2,player.vy*-2,(player.pz-this.pz)/6);
+                    player.setVectorNoLimit(player.vx*-2,player.vy*-2,(player.pz-this.pz)/6);
                     player.VLOCK = true;
                     if (player.pz >= 0) player.setPos(player.px,player.py,-1);
                     //console.log("hit");
@@ -2617,6 +2800,41 @@ export class Enemy extends sprite {
                     this.setAlpha(0.25 + 0.25*(SIN(this.memory[1])**2));
                 } else {
                     this.setAlpha(0);
+                }
+
+                this.memory[5]--;
+                if (this.memory[5] < 0) this.memory[5] = 0;
+
+                if (
+                    this.memory[5] <= 0 &&
+                    Math.hypot(player.px-this.px,player.py-this.py) <= TILESIZE*3.5
+                ){
+
+                    const beamMaxFrame = 30;
+
+                    const dir = Math.floor((ATAN2(player.px-this.px,player.py-this.py)+360)%360);
+
+                    const [tvx,tvy] = vectorRotation([this.sx*0.6,0],dir);
+
+                    const idx = EnM.spawnNPC(
+                        this.px + tvx,
+                        this.py + tvy,
+                        this.pz,
+                        0,
+                        0,
+                        0,
+                        "beam",
+                        0,
+                        0,
+                        0,
+                        [dir,0,0,beamMaxFrame+1,beamMaxFrame]
+                    );
+
+                    EnM.spriteList[idx].defaultSX = this.defaultSX*0.75;
+                    EnM.spriteList[idx].defaultSY = this.defaultSY*0.75;
+                    EnM.spriteList[idx].defaultSZ = this.defaultSZ*0.75;
+
+                    this.memory[5] = beamMaxFrame*2.5;
                 }
 
                 //0より大きい値なら1減らす
@@ -2729,6 +2947,7 @@ export class Effect extends sprite {
         this.stop = false;
         this.showflag = true;
         this.direction = 0;
+        this.renderShadow = true;
         this.myImg = new imgData(img.imgList["null"]);
         //console.log([this.vx,this.vy]);
 
@@ -2827,6 +3046,19 @@ export class Effect extends sprite {
                 }
                 break;
             case "particle_snow":
+                if (!this.initalized){
+
+                    this.myImg.setImage(img.imgList["NPC_snowEffect_assets"]);
+                    this.myImg.trimSizeX = 16;
+                    this.myImg.trimSizeY = 16;
+                    this.myImg.trimStX = 0;
+                    this.myImg.trimStY = 0;
+                    this.unitGraphicSizeX = this.myImg.trimSizeX;
+                    this.unitGraphicSizeY = this.myImg.trimSizeY;
+                    
+
+                    this.initalized = true;
+                }
                 this.EfMove(ColMap,TILESIZE);
 
                 if (this.collisionState & 0b10000){
@@ -3162,11 +3394,42 @@ export class Effect extends sprite {
                 }
                 break;
             case "particle_ice":
+                if (!this.initalized){
+
+                    this.myImg.setImage(img.imgList["NPC_iceEffect_assets"]);
+                    this.myImg.trimSizeX = 16;
+                    this.myImg.trimSizeY = 32;
+                    this.myImg.trimStX = 0;
+                    this.myImg.trimStY = 0;
+                    this.unitGraphicSizeX = this.myImg.trimSizeX;
+                    this.unitGraphicSizeY = this.myImg.trimSizeY;
+                    
+
+                    this.initalized = true;
+                }
                 this.EfMove(ColMap,TILESIZE);
 
                 if (this.collisionState & 0b10000){
                     this.Unactivate();
                 }
+
+                break;
+            case "boss_snow_frozen":
+                if (!this.initalized){
+                    this.myImg.setImage(img.imgList["snowBoss_assets"]);
+                    this.myImg.trimSizeX = 48;
+                    this.myImg.trimSizeY = 80;
+                    //this.unitGraphicSizeX = this.myImg.trimSizeX;
+                    //this.unitGraphicSizeY = this.myImg.trimSizeY;
+                    this.myImg.trimStX = 288;
+                    this.myImg.trimStY = 80;
+
+                    this.setRenderShadow(true);
+
+                    this.initalized = true;
+                }
+
+                /* just do nothing */
 
                 break;
             case "particle_leef":
@@ -3332,28 +3595,6 @@ export class Effect extends sprite {
                     //renderText(`${this.memory/10}ステージ`,this.px-TextSize*4,this.py-this.sy);
                 }
                 break;
-            /*
-                //メモリに関数を渡さないといけないめちゃめちゃ稀有なヤツ
-                case "warpHole":
-
-                    if (!this.initalized){
-
-
-
-                        this.initalized = true;
-                    }
-
-                    if (this.memory.length > 0 && typeof(this.memory[0]) === 'function'){
-
-                        const ret = this.memory[0]();
-                        console.log(ret);
-
-                    } else {
-                        console.error("wrong memory content!");
-                    }
-
-                    break;
-            */
             case "test":
                 
                 //説明用の何も影響しないスプライト
@@ -3488,6 +3729,15 @@ export class Boss extends Enemy {
         }
         */
     }
+    vibrateAsync(UY,DY,didD){
+        if (fpsFrameCount%3 == 0){
+            if (didD){
+                this.visualPY += UY*VisualDeltaVector*2;
+            } else {
+                this.visualPY += DY*VisualDeltaVector*2;
+            }
+        }
+    }
 
     //非同期振動処理
     doAsyncVibrateRequest(){
@@ -3501,7 +3751,8 @@ export class Boss extends Enemy {
                 item.bool = true;
                 item.func?.();
             } else {
-                this.vibrate(item.uy,item.dy);
+                item.didDown = !item.didDown;
+                this.vibrateAsync(item.uy,item.dy,item.didDown);
             }
             
         });
@@ -3524,6 +3775,7 @@ export class Boss extends Enemy {
                 bool : false,
                 uy : UY,
                 dy : DY,
+                didDown : false,
                 func:callback
             }
         );
@@ -4274,9 +4526,8 @@ export class Boss extends Enemy {
                     console.log(tNPC);
                     */
                     this.waitFrame(160);
-                    const cycle = Math.floor(80-((this.hp <= this.MaxHp/2)*10));
-                    //const dist = ((this.px-player.px)**2+(this.py-player.py)**2)**0.5;
-                    const dist =Math.hypot(this.px-player.px,this.py-player.py);
+                    const cycle = Math.floor(80-((this.hp <= this.MaxHp/2)*32));
+                    //const cycle = Math.floor(64);
                     if (this.waitFrameC%(cycle/16) == 0){
                         if (this.animationFrame < 15){
                             this.animationFrame++;
@@ -4286,34 +4537,39 @@ export class Boss extends Enemy {
                         console.log(`now animationFrame : ${this.animationFrame}`);
                         
                         if (this.animationFrame == 9){
-                        
-
+                            
+                            const [vx,vy] = vectorRotation([ this.sx*0.7 , this.sy*0.6 ],this.direction*45);
+                    
+                            const dist =Math.hypot(this.px+vx-player.px,this.py+vy-player.py);
+                    
                             //これを有効にすると移動後の位置にあててくるようになる
                             if (false && this.hp <= this.MaxHp/2){
+                                
                                 EnM.spawnNPC(
-                                    this.px,
-                                    this.py,
-                                    0,
+                                    this.px + vx,
+                                    this.py + vy + this.pz/2,
+                                    this.sz*-0.725 + this.pz,
                                     TILESIZE,
                                     TILESIZE,
                                     TILESIZE,
                                     "throwSnow",
-                                    (player.px-this.px)/dist*6+player.vx,
-                                    (player.py-this.py)/dist*6+player.vy,
-                                    randFloat(-1.1,-1.2)*dist/(TILESIZE*2)
+                                    (player.px-(this.px+vx))/dist*6.5+player.vx,
+                                    (player.py-(this.py+vy))/dist*6.5+player.vy,
+                                    randFloat(-0.9,-1.1)*dist/(TILESIZE*2.2)
                                 );
                             } else {
+
                                 EnM.spawnNPC(
-                                    this.px,
-                                    this.py,
-                                    0,
+                                    this.px + vx,
+                                    this.py + vy + this.pz/2,
+                                    this.sz*-0.725 + this.pz,
                                     TILESIZE,
                                     TILESIZE,
                                     TILESIZE,
                                     "throwSnow",
-                                    (player.px-this.px)/dist*6,
-                                    (player.py-this.py)/dist*6,
-                                    randFloat(-1.1,-1.2)*dist/(TILESIZE*2)
+                                    (player.px-(this.px+vx))/dist*6.5,
+                                    (player.py-(this.py+vy))/dist*6.5,
+                                    randFloat(-0.9,-1.1)*dist/(TILESIZE*2.2)
                                 );
                             }
 
@@ -4508,31 +4764,40 @@ export class Boss extends Enemy {
                 case "died":
                     autoDirSet = false;
                     this.direction = 4;
-                    this.myImg.trimStX = 0;
+                    if (!(Object.hasOwn(this.BossMemory,"doDieAnim"))) this.BossMemory.doDieAnim = false;
+                    if (!(Object.hasOwn(this.BossMemory,"didDieAnim"))) this.BossMemory.didDieAnim = false;
+                    if (!this.BossMemory.doDieAnim) {
+                        this.animationFrame = 0;
+                        this.BossMemory.doDieAnim = true;
+                    }
+                    this.vibrate(-1,2);
+                    this.myImg.trimStX = this.unitGraphicSizeX*(2+this.animationFrame);
                     this.myImg.trimStY = this.unitGraphicSizeY;
                     const constantDieC = 300;
-                    const mult = (constantDieC-this.forList["i"])/constantDieC;
-                    this.vibrate(-3*mult,3*mult);
-                    if (this.forList["i"] % 5 == 0){
-                        EfM.spawnNPC(
-                            this.px,
-                            this.py,
-                            this.pz,
-                            TILESIZE*4/5*mult,
-                            TILESIZE*4/5*mult,
-                            TILESIZE*4/5*mult,
-                            "particle_snow",
-                            randFloat(-TILESIZE/3,TILESIZE/3)*(1+mult)/2,
-                            randFloat(-TILESIZE/3,TILESIZE/3)*(1+mult)/2,
-                            randFloat(-TILESIZE/2,0)*(1+mult)/2
-                        );
+                    
+                    if (this.waitFrame(45)){
+                        if (!this.BossMemory.didDieAnim) {
+                            this.animationFrame++;
+                        } else {
+                            this.allive = false;
+                            
+                            EfM.spawnNPC(
+                                this.px,
+                                this.py,
+                                this.pz,
+                                this.sx,
+                                this.sy,
+                                this.sz,
+                                "boss_snow_frozen"
+                            );
+                        
+                        }
                     }
-                    this.setSize(this.defaultSX*mult,this.defaultSY*mult,this.defaultSZ*mult);
+                    if (this.animationFrame >= 5){
+                        this.BossMemory.didDieAnim = true;
+                        this.animationFrame = 4;
+                    }
 
-                    this.forList["i"]++;
-                    if (this.forList["i"] > constantDieC){
-                        this.allive = false;
-                    }
                     break;
                 //異常終了
                 default:
@@ -5499,7 +5764,7 @@ export class Boss extends Enemy {
             let nowHeight = -4*TILESIZE;
 
             //ビーム発射！
-            const shotBeam = (px,py,thickness,rotation = Math.floor((ATAN2(player.px-px,player.py-py)+360)%360),) => {
+            const shotBeam = (px,py,thickness,fixedDir = true) => {
 
                 EnM.spawnNPC(
                     this.px,
@@ -5512,7 +5777,7 @@ export class Boss extends Enemy {
                     0,
                     0,
                     0,
-                    [rotation,px,py,0]
+                    [fixedDir,px,py,0]
                 );
 
                 //console.log(rotation);
@@ -5613,11 +5878,14 @@ export class Boss extends Enemy {
 
                 if (this.BossMemory.sharedValue.active == true) return;
 
+                this.BossMemory.autoSummon = false;
+
                 this.BossMemory.sharedValue = {};
                 this.BossMemory.sharedValue.px = this.px;
                 this.BossMemory.sharedValue.py = this.py;
                 this.BossMemory.sharedValue.pz = this.pz;
                 this.BossMemory.sharedValue.active = true;
+                this.BossMemory.sharedValue.halfOut = false;
 
                 const maxSize = Math.max(this.sx,this.sy,this.sz)*1.5;
 
@@ -5671,14 +5939,17 @@ export class Boss extends Enemy {
                     break;
                 //単純なビーム
                 case 1:
-                    if (this.waitFrame(150)){
+                    if (this.waitFrame(150 - 45*this.BossMemory.sharedValue.halfOut)){
                         
-                        shotBeam(
-                            randFloat(player.px-TILESIZE*2,player.px+TILESIZE*2),
-                            randFloat(player.py-TILESIZE*2,player.py+TILESIZE*2),
-                            TILESIZE*2
-                        );
-                        
+                        for (let i = 0; i<1+!this.BossMemory.sharedValue.active; i++){
+                            shotBeam(
+                                randFloat(player.px-TILESIZE*4,player.px+TILESIZE*4),
+                                randFloat(player.py-TILESIZE*4,player.py+TILESIZE*4),
+                                TILESIZE*2,
+                                false
+                            );
+                        }
+
                         this.forList.i++;
                         if(this.forList.i >= 6){
                             this.forList.i = 0;
@@ -5764,7 +6035,9 @@ export class Boss extends Enemy {
 
                     //summonbarrier();
 
-                    this.sendVibrateRequest(60,-4,4,summonbarrier);
+                    this.BossMemory.damaged = true;
+
+                    if (!this.BossMemory.autoSummon) this.sendVibrateRequest(60,-4,4,summonbarrier);
 
                     if (typeof(this.BossMemory.damageC) != "number"){
                         this.BossMemory.damageC = 0;
@@ -5796,8 +6069,16 @@ export class Boss extends Enemy {
 
             if (this.BossMemory.sharedValue.active){
                 noDamageMotion = true;
+                this.BossMemory.autoBarrierSummonerC = -1;
             } else {
                 nowHeight = TILESIZE/-2;
+                this.BossMemory.autoBarrierSummonerC = 300;
+            }
+
+            if (this.BossMemory.autoBarrierSummonerC >= 0)this.BossMemory.autoBarrierSummonerC--;
+            if (this.BossMemory.autoBarrierSummonerC == 0){
+                this.sendVibrateRequest(60,-4,4,summonbarrier);
+                this.BossMemory.autoSummon = true;
             }
 
             //console.log(fadeIn(this.pz,nowHeight,12));

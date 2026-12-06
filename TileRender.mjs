@@ -2,6 +2,7 @@
 export let TILESIZE = 32;
 export let showTILESIZE = 32;
 
+
 const lakeTileList = [
 	[24,30,36,42],
 	[25,31,37,43],
@@ -37,6 +38,10 @@ export class TileRender {
 		this.NowCollision;
 		this.MapWidth;
 		this.MapHeight;
+		this.BGcolor = 'rgb(0,0,0)';
+		this.BGcolorByte = {R:0,G:0,B:0};
+		this.Solidcolor = 'rgb(0,0,0)';
+		this.SolidcolorByte = {R:0,G:0,B:0};
 	}
 	/**
 	 * @param {Contxt} canvas キャンバスのエレメント
@@ -260,19 +265,53 @@ export class TileRender {
 						size
 					);
 				}
-				if (NowCol >0 && ShowCollision) {
-					ctx.fillStyle = "rgb(255 0 0 / 25%)";
-					ctx.fillRect(
-					cx+(ix*size),
-					cy+(iy*size),
-					size,
-					size
-					);
+				if (NowCol >0) {
+					if (ShowCollision){
+						ctx.fillStyle = "rgba(255, 0, 0 , 0.25)";
+						ctx.fillRect(
+						cx+(ix*size),
+						cy+(iy*size),
+						size,
+						size
+						);
+					} else {
+						/*
+						ctx.fillStyle = `rgba(
+							${this.BGcolorByte.R/2},
+							${this.BGcolorByte.G/2},
+							${this.BGcolorByte.B/2},
+							0.125
+						)`;
+						*/
+						ctx.fillStyle = `rgba(
+							${this.BGcolorByte.R},
+							${this.BGcolorByte.G},
+							${this.BGcolorByte.B},
+							0.125
+						)`;
+						//ctx.fillStyle = "rgba(0, 0, 16 , 0.125)";
+						ctx.fillRect(
+						cx+(ix*size),
+						cy+(iy*size),
+						size,
+						size
+						);
+					}
 				}
 
 			}
 			
 		}
+	}
+
+	setBGcolor(R,G,B){
+		this.BGcolor = `rgb(${R},${G},${B})`;
+		this.BGcolorByte = {R:R,G:G,B:B};
+	}
+
+	clearScreenWithBGC(){
+		this.NowCTX.fillStyle = this.BGcolor;
+		this.NowCTX.fillRect(0,0,this.NowCanvas.width,this.NowCanvas.height);
 	}
 
 }

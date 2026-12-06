@@ -59,8 +59,8 @@ let isJP = true;
 
 const ORGmodeTXTstyle = window.getComputedStyle(document.querySelector(".ORG-MODE-shown")).display;
 const FPSmodeTXTstyle = window.getComputedStyle(document.querySelector(".FPS-MODE-shown")).display;
-console.log(ORGmodeTXTstyle);
-console.log(FPSmodeTXTstyle);
+//console.log(ORGmodeTXTstyle);
+//console.log(FPSmodeTXTstyle);
 
 //デバッグモードの切り替え
 const debugButton = document.getElementById("debugButton");
@@ -68,6 +68,9 @@ const debugButton = document.getElementById("debugButton");
 const playerInvincibleButton = document.getElementById("playerInvincible");
 //カメラモードのセレクト
 const cameraFurtureTestingButton = document.getElementById("cameraTest");
+//
+const speakerSwicthElm = document.getElementById("speakerSwitchOff");
+//console.log(speakerSwicthElm.id);
 
 export let fps = 0;
 export let frameDelta = 16.67;
@@ -79,8 +82,8 @@ let fpsSampleStart = 0;
 export let GLOBAL_PASSED_FRAME_COUNTER = 0n;
 
 
-export let DebugMode = true;
-//export const DebugMode = false;
+//export let DebugMode = true;
+export let DebugMode = false;
 //以下、製品版はconstにしておく変数
 let cameraMode = 0; //0はだいたい追従
 let playerDebugInvincibleF = true; //falseは当たり前だがnot無敵
@@ -90,8 +93,10 @@ let onBGM = false;
 let onSE = false;
 
 //ボリューム
-export let BGMvolume = 17;
+export let BGMvolume = 15;
 export let SEvolume = 25;
+let lastBGMvolume = 15;
+let lastSEvolume = 25;
 
 
 
@@ -127,15 +132,6 @@ ctx.textAlign = "left";
 ctx.textBaseline = "top";
 ctx.fillText("Now Loading... Please wait a moment.",0,0);
 ctx.fillText("State : getting variable's memory spaces",0,TextSize);
-
-const baseTXTBufX = 19;
-const baseTXTBufY = 7;
-
-//UI関連初期化
-setContext(canvas,ctx);
-setTextBuffer(baseTXTBufX,baseTXTBufY,TextSize);
-setTextStyle("monospace","start","alphabetic");
-
 export let textRenderRequestList = {};
 
 const canvasDefaultMult = 1;                                //デフォルト拡大値
@@ -154,6 +150,17 @@ let CtoBRatioX = ScWidth/canvas.width;
 let CtoBRatioY = ScHeight/canvas.height;
 ScreenB.height = ScHeight;                                  //バッファ縦サイズ初期化
 ScreenB.width = ScWidth;                                    //バッファ横サイズ初期化
+
+
+const baseTXTBufX = 19;
+const baseTXTBufY = 7;
+
+//UI関連初期化
+setContext(canvas,ctx);
+//setContext(ScreenB,ScB);
+setTextBuffer(baseTXTBufX,baseTXTBufY,TextSize);
+setTextStyle("monospace","start","alphabetic");
+
 
 //スプライトの描画先の設定
 NowCanvasContext(ScreenB,ScB);
@@ -929,7 +936,7 @@ let NowMapJSON;
 export let mapDescriptionList = {};
 export let NowBoss;
 
-let showHP = true;
+let showHP = false;
 
 //不要。デバッグ用
 let frameC = 0;
@@ -1117,8 +1124,8 @@ Promise.all([
     setShowingHowToPlay(),
     console.log("initalizing start!"),
 
-    //むちゃくそ強引な実行（カッコをつけて無理やり関数化して一命令とする）
-
+    //むちゃくそ強引な実行（カッコをつけて無理やり関数化して実行する）
+    //(()=>[])(),
     (async () => {
         try {
 
@@ -1234,13 +1241,17 @@ Promise.all([
             await Promise.all([
                 img.AddImg("MapTip_Debug","./assets/tiles/testTiles1.png"),
                 img.AddImg("MapTile_1","./assets/tiles/GenericTiles.png"),
-                img.AddImg("MapTile_Rock","./assets/tiles/RockTile.png"),
                 img.AddImg("MapTile_2","./assets/tiles/test1.png"),
+                img.AddImg("MapTile_Rock","./assets/tiles/RockTile.png"),
+                img.AddImg("MapTile_Snow","./assets/tiles/SnowTile_v3.png"),
+                
                 img.AddImg("SwordEffect","./assets/effects/TestEffect.png"),
+                
+                img.AddImg("HUD","./assets/imgs/HUD.png"),
 
                 img.AddImg("stageSelectSelector","./assets/imgs/warpHole_Selectorpng.png"),
 
-                img.AddImg("player_assets1","./assets/imgs/player_walk.png"),
+                img.AddImg("player_assets1","./assets/imgs/player_walk_v2.png"),
 
                 img.AddImg("rockBoss_assets","./assets/imgs/Rock_Boss.png"),
                 img.AddImg("NPC_stone_assets","./assets/imgs/stone.png"),
@@ -1248,6 +1259,10 @@ Promise.all([
                 img.AddImg("NPC_fallRock_assets","./assets/imgs/fallRock.png"),
                 
                 img.AddImg("snowBoss_assets","./assets/imgs/Snow_Boss.png"),
+                img.AddImg("NPC_snowBall_assets","./assets/imgs/snowBalls.png"),
+                img.AddImg("NPC_snowEffect_assets","./assets/imgs/snowEffect.png"),
+                img.AddImg("NPC_icicle_assets","./assets/imgs/Icicle.png"),
+                img.AddImg("NPC_iceEffect_assets","./assets/imgs/iceEffect.png"),
 
                 img.AddImg("NPC_beamHead","./assets/imgs/beamHead.png"),
                 img.AddImg("NPC_beam","./assets/imgs/beam.png"),
@@ -1273,6 +1288,7 @@ Promise.all([
                 //AuM.AddAudioFromInfo("Map2_Peace","./assets/sounds/BGM/map2_peace_info.json","./assets/sounds/BGM/"),
                 //AuM.AddAudioFromInfo("Map2_Battle","./assets/sounds/BGM/map2_battle_info.json","./assets/sounds/BGM/"),
                 AuM.AddAudioFromInfo("Map2_Battle","./assets/sounds/BGM/ReleaseV/map2_battle_info.json","./assets/sounds/BGM/ReleaseV/"),
+                AuM.AddAudioFromInfo("Credit","./assets/sounds/BGM/ReleaseV/CreditIdea_info.json","./assets/sounds/BGM/ReleaseV/"),
                 
                 SEM.AddAudioFromInfo("pla_step" , "./assets/sounds/SE/pla_step_info.json" , "./assets/sounds/SE/"),
                 SEM.AddAudioFromInfo("pla_jump" , "./assets/sounds/SE/pla_jump_info.json" , "./assets/sounds/SE/"),
@@ -1367,6 +1383,25 @@ Promise.all([
                     "カメラモード：完全追従" :
                     "カメラモード：だいたい追従";
             });
+            speakerSwicthElm.addEventListener("click" , () => {
+                if (onBGM || onSE){
+                    onBGM = false;
+                    onSE = false;
+                    speakerSwicthElm.id = "speakerSwitchOff";
+                    speakerSwicthElm.innerText = "サウンド：オフ"
+                    lastBGMvolume = BGMvolume;
+                    lastSEvolume = SEvolume;
+                    BGMvolume = 0;
+                    SEvolume = 0;
+                } else {
+                    onBGM = true;
+                    onSE = true;
+                    speakerSwicthElm.id = "speakerSwitchOn";
+                    speakerSwicthElm.innerText = "サウンド：オン"
+                    BGMvolume = lastBGMvolume;
+                    SEvolume = lastSEvolume;
+                }
+            });
 
             //スマホ用のイベントリスナー
             canvas.addEventListener('pointerdown', (e) => {
@@ -1420,7 +1455,7 @@ Promise.all([
 .then((value) => {
     
     //if (window.onload) window.onload();
-    console.log(value);
+    //console.log(value);
     //初期化を開始し、メインループスタート
     init();
 
@@ -1521,7 +1556,7 @@ async function init (){
     //ステージの呼び出し
     //await mainStage.changeStage("GrandFloor");
     //await mainStage.changeStage("water_debug");
-    await mainStage.changeStage("Map_3");
+    await mainStage.changeStage("Map_2");
     //await mainStage.changeStage("final");
     //player.setPos(9/2*TILESIZE,8/2*TILESIZE);
     //NowBoss.setPos(TR.MapWidth/3*TILESIZE,TR.MapHeight/3*TILESIZE,0)
@@ -1760,6 +1795,7 @@ function playerSelect(key){
     
     playerCameraSet();
     //player.nonDamage = true;
+    player.setSpeedLim(true);
     player.debugInvincible = playerDebugInvincibleF;
     //player.hp = 1;
     //player.setCollision(false);
@@ -1825,6 +1861,13 @@ async function setStage(stageName){
         TR.setMapData(NowMap,NowMapCollision);
         mapWidth = TR.MapWidth;
         mapHeight = TR.MapHeight;
+
+        if (Object.hasOwn(NowMapJSON,"BGcolor")){
+            TR.setBGcolor(NowMapJSON["BGcolor"][0],NowMapJSON["BGcolor"][1],NowMapJSON["BGcolor"][2]);
+        } else {
+            TR.setBGcolor(0,0,0);
+        }
+
     } catch (error) {
         console.error(`Error : ${error} undefined Map key : ${stageName}`);
     }
@@ -1907,6 +1950,9 @@ async function setStage(stageName){
         TR.newLoadImg(img.imgList["MapTile_Rock"]);
         renderCamera.setCameraEffect(1,3,1,0,0,1);
         renderCamera.setBGRayColor(255,16,0,16);
+    } else if (stageName == "Map_2"){
+        TR.newLoadImg(img.imgList["MapTile_Snow"]);
+        renderCamera.setBGRayColor(0,128,255,16);
     } else if (stageName == "Map_4"){
         renderCamera.setCameraEffect(1,1.5,3,1,0,2.5);
         renderCamera.setBGRayColor(0,127,255,64);
@@ -2066,7 +2112,6 @@ function playerRendering(){
         "green",
         showHP,
         true,
-        true,
         playerLegImgTrimStX+(UnitPlayerGSizeX*4),
         playerLegImgTrimStY,
         UnitPlayerGSizeX,
@@ -2078,7 +2123,6 @@ function playerRendering(){
         renderCamera.camY,
         "green",
         showHP,
-        true,
         true,
         playerImgTrimStX,
         playerImgTrimStY,
@@ -2095,12 +2139,14 @@ function RenderBufferCorrect(){
 
     //バッファキャンバスのクリア
     //ScB.globalAlpha = 0.5;
+    /*
     ScB.fillStyle = "rgb(0,0,0)";
     ScB.fillRect(0,0,ScWidth,ScHeight);
-    
+    */
+    TR.clearScreenWithBGC();
     //各自描画処理
     //ステージの描画
-    RenderStage();
+    RenderStage(true);
 
     let order = [
         ["Player",-1,player.py],
@@ -2139,18 +2185,18 @@ function RenderBufferCorrect(){
                 //player.RenderMyself(renderCamera.camX,renderCamera.camY,"green",showHP);
                 playerRendering();
             } else if (column[0] == "PlayerA"){
-                plaAttackAABB.RenderMyself(renderCamera.camX,renderCamera.camY,"rgb(0, 255, 0)",false,false,true);
+                plaAttackAABB.RenderMyself(renderCamera.camX,renderCamera.camY,"rgb(0, 255, 0)",false,true);
             } else if (column[0] == "Enemy"){
                 const npc = AcEn[column[1]];
-                npc.RenderMyself(renderCamera.camX,renderCamera.camY,"red",false,npc.showShadow);
+                npc.RenderMyself(renderCamera.camX,renderCamera.camY,"red",false);
             } else if (column[0] == "Effect"){
                 const npc = AcEf[column[1]];
-                npc.RenderMyself(renderCamera.camX,renderCamera.camY,"blue",false,false);
+                npc.RenderMyself(renderCamera.camX,renderCamera.camY,"blue",false);
             } else if (column[0] == "Boss"){
                 if (NowBoss.nonDamage) {
-                    NowBoss.RenderMyself(renderCamera.camX,renderCamera.camY,"green",showHP,true);
+                    NowBoss.RenderMyself(renderCamera.camX,renderCamera.camY,"green",showHP);
                 } else {
-                    NowBoss.RenderMyself(renderCamera.camX,renderCamera.camY,"yellow",showHP,true);
+                    NowBoss.RenderMyself(renderCamera.camX,renderCamera.camY,"yellow",showHP);
                 }
             } else {
                 console.error(`Error! : unknown Rendering Type! ${colmun[0]} at ${i}`);
@@ -2163,6 +2209,54 @@ function RenderBufferCorrect(){
     }
     
 }
+//HUD描画
+function renderHUD(){
+    const playerHPdiv = player.hp/player.MaxHp;
+    const playerSTdiv = player.stamina/player.MaxStamina;
+    
+    ScB.fillStyle = "rgb(160,0,0)";
+    ScB.fillRect(
+        284,
+        ScreenB.height*0.86,
+        570,
+        40
+    );
+    ScB.fillRect(
+        284,
+        ScreenB.height*0.930,
+        570,
+        48
+    );
+    ScB.fillStyle = "rgb(0,96,223)";
+    //上段、スタミナ
+    ScB.fillRect(
+        284,
+        ScreenB.height*0.86,
+        570*playerSTdiv,
+        40
+    );
+    //下段、HP
+    ScB.fillStyle = "rgb(0,223,0)";
+    ScB.fillRect(
+        284,
+        ScreenB.height*0.930,
+        570*playerHPdiv,
+        48
+    );
+
+    const nowHUDtype = "HUD";
+    ScB.drawImage(
+        img.imgList[nowHUDtype],
+        0,
+        0,
+        img.imgList[nowHUDtype].width,
+        img.imgList[nowHUDtype].height,
+        0,
+        ScreenB.height*0.615,
+        img.imgList[nowHUDtype].width*1.19,
+        img.imgList[nowHUDtype].height*1.19
+    );
+}
 //バッファの内容を転送する関数
 function RenderCanvas(){
 
@@ -2170,6 +2264,9 @@ function RenderCanvas(){
     ctx.globalAlpha = 1;
     //バッファの内容を実際のcanvasへ転送
 
+    //HUD描画
+    renderHUD();
+    
     if (renderCamera.effectMode == 1){
         for (let ri = 0; ri<ScHeight; ri++){
             //console.log(`line : ${ri}, val : ${Math.round(renderCamera.ScHScrBuffer[ri])}`);
@@ -2218,21 +2315,26 @@ function RenderCanvas(){
     ctx.fillStyle = "rgba(255,255,255,0.8)";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    //ctx.fillText(`This is debug. keyCFG : ${keyConfig}`, canvas.width / 2, canvas.height - lineSize*3);
-    //ctx.fillText(`This is debug. IntrWaitList : ${[     renderCamera.asyncInterruptWaitingR,    renderCamera.asyncInterruptWaitingG,    renderCamera.asyncInterruptWaitingB,    renderCamera.asyncInterruptWaitingA ]}`, canvas.width / 2, canvas.height - lineSize*7);
-    //ctx.fillText(`This is debug. InterruptList : ${[    renderCamera.asyncInterruptR,           renderCamera.asyncInterruptG,           renderCamera.asyncInterruptB,           renderCamera.asyncInterruptA        ]}`, canvas.width / 2, canvas.height - lineSize*6);
-    //ctx.fillText(`This is debug. asyncFadeVRGBA : ${[   renderCamera.asyncFadeVR,               renderCamera.asyncFadeVG,               renderCamera.asyncFadeVB,               renderCamera.asyncFadeVA            ]}`, canvas.width / 2, canvas.height - lineSize*5);
-    //ctx.fillText(`This is debug. BGRay : ${[            renderCamera.BGRayColor.R,              renderCamera.BGRayColor.G,              renderCamera.BGRayColor.B,              renderCamera.BGRayColor.A           ]}`, canvas.width / 2, canvas.height - lineSize*3);
-    //ctx.fillText(`This is debug. RGBA : ${[             renderCamera.scR,                       renderCamera.scG,                       renderCamera.scB,                       renderCamera.scA                    ]}`, canvas.width / 2, canvas.height - lineSize*4);
-    if (onBGM) {
+    /*
+        if (DebugMode) {
+            ctx.fillText(`This is debug. keyCFG : ${keyConfig}`, canvas.width / 2, canvas.height - lineSize*3);
+            ctx.fillText(`This is debug. IntrWaitList : ${[     renderCamera.asyncInterruptWaitingR,    renderCamera.asyncInterruptWaitingG,    renderCamera.asyncInterruptWaitingB,    renderCamera.asyncInterruptWaitingA ]}`, canvas.width / 2, canvas.height - lineSize*7);
+            ctx.fillText(`This is debug. InterruptList : ${[    renderCamera.asyncInterruptR,           renderCamera.asyncInterruptG,           renderCamera.asyncInterruptB,           renderCamera.asyncInterruptA        ]}`, canvas.width / 2, canvas.height - lineSize*6);
+            ctx.fillText(`This is debug. asyncFadeVRGBA : ${[   renderCamera.asyncFadeVR,               renderCamera.asyncFadeVG,               renderCamera.asyncFadeVB,               renderCamera.asyncFadeVA            ]}`, canvas.width / 2, canvas.height - lineSize*5);
+            ctx.fillText(`This is debug. BGRay : ${[            renderCamera.BGRayColor.R,              renderCamera.BGRayColor.G,              renderCamera.BGRayColor.B,              renderCamera.BGRayColor.A           ]}`, canvas.width / 2, canvas.height - lineSize*3);
+            ctx.fillText(`This is debug. RGBA : ${[             renderCamera.scR,                       renderCamera.scG,                       renderCamera.scB,                       renderCamera.scA                    ]}`, canvas.width / 2, canvas.height - lineSize*4);
+        }
+    */
+    
+    if (onBGM && onSE) {
         if (isUserGesture == "yet" || isUserGesture == "action"){
             ctx.fillText("画面をクリックするか、操作をしてください。", canvas.width / 2, canvas.height - lineSize*2);
         } else {
-            ctx.fillText("サウンドプログラムは正常動作しています。", canvas.width / 2, canvas.height - lineSize*2);
+            if (DebugMode) ctx.fillText("サウンドプログラムは正常動作しています。", canvas.width / 2, canvas.height - lineSize*2);
         }
     } else {
         //ctx.fillText("The BGM Program is Disabled.", canvas.width / 2, canvas.height - lineSize);
-        ctx.fillText("サウンドプログラムが無効になっています。", canvas.width / 2, canvas.height - lineSize*2);
+        if (DebugMode) ctx.fillText("サウンドプログラムが無効になっています。", canvas.width / 2, canvas.height - lineSize*2);
     }
     ctx.textBaseline = "top";
     ctx.textAlign = "start";
@@ -2467,7 +2569,8 @@ function RenderCanvas(){
 
                 }
             } else {
-                textWrite(3,3,"BGM又はSEがオフです。");
+                //textWrite(3,3,"BGM又はSEがオフです。");
+                textWrite(4,3,"サウンドがオフです。");
                 
                 textWrite(1,5,"▶");
                 if (playerKey.pulseDesisionKey){
@@ -2621,7 +2724,7 @@ function RenderBoss(){
     }
 }
 */
-function RenderStage() {
+function RenderStage(smooth) {
 
     frameC++;
 
@@ -2640,8 +2743,13 @@ function RenderStage() {
         const [camX,camY] = !isNowBossAnimation ? 
             [playerCamera.camX, playerCamera.camY] :
             [bossCamera.camX, bossCamera.camY];
-        lastCameraX += fadeIn(lastCameraX,camX,8);
-        lastCameraY += fadeIn(lastCameraY,camY,8);
+        if (smooth){
+            lastCameraX += fadeIn(lastCameraX,camX,8);
+            lastCameraY += fadeIn(lastCameraY,camY,8);
+        } else {
+            lastCameraX = camX;
+            lastCameraY = camY;
+        }
         //}
         RenderCameraSet(lastCameraX,lastCameraY);
     }
@@ -2676,12 +2784,17 @@ function playerCameraSet(smooth = 0){
 
     //renderCamera.offX += fadeIn(renderCamera.offX,(-TILESIZE*player.vx*2/3),4);
     //renderCamera.OffY += fadeIn(renderCamera.OffY,(-TILESIZE*player.vy*2/3),4);
-
-    const TarX = (player.vx + player.px)-(ScreenB.width/2);
+    /*
+    const TarX = (3*player.vx + player.px)-(ScreenB.width/2);
     const TarY = cameraMode == 1 ?
-        (player.pz + player.vy + player.py)-(ScreenB.height/2) :
+        (player.pz + 3*player.vy + player.py)-(ScreenB.height/2) :
         (player.vy + player.py)-(ScreenB.height/2);
-
+    */
+    const TarX = (10*player.vx + player.px)-(ScreenB.width/2);
+    const TarY = cameraMode == 1 ?
+        (player.pz + 10*player.vy + player.py)-(ScreenB.height/2) :
+        (player.vy + player.py)-(ScreenB.height/2);
+    
     if (!smooth) {
         playerCamera.camX = TarX;
         playerCamera.camY = TarY;
