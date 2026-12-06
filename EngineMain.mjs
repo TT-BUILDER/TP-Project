@@ -1262,7 +1262,7 @@ Promise.all([
                 img.AddImg("NPC_snowBall_assets","./assets/imgs/snowBalls.png"),
                 img.AddImg("NPC_snowEffect_assets","./assets/imgs/snowEffect.png"),
                 img.AddImg("NPC_icicle_assets","./assets/imgs/Icicle.png"),
-                img.AddImg("NPC_iceEffect_assets","./assets/imgs/iceEffect.png"),
+                img.AddImg("NPC_iceEffect_assets","./assets/imgs/IceEffect.png"),
 
                 img.AddImg("NPC_beamHead","./assets/imgs/beamHead.png"),
                 img.AddImg("NPC_beam","./assets/imgs/beam.png"),
