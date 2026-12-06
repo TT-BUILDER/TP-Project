@@ -1,0 +1,7 @@
+{
+    "intro" : false,
+    "loop" : true,
+    "type" : "BGM",
+    "file" : "CreditIdea.mp3",
+    "fileIntro" : "CreditIdea_Intro.mp3"
+}
