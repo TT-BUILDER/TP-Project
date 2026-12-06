@@ -3,4 +3,5 @@
     "Direction" : 0, 
     "isThereBoss" : true, 
     "BossPass" : "./assets/Boss/Boss2.json", 
-    "Description" : "雪山のボス。ステージ、ボスともに完成。" }
+    "Description" : "雪山のボス。ステージ、ボスともに完成。", 
+    "BGcolor" : [197,228,228]}

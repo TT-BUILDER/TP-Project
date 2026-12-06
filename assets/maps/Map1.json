@@ -3,4 +3,5 @@
     "Direction" : 0, 
     "isThereBoss" : true, 
     "BossPass" : "./assets/Boss/Boss1.json", 
-    "Description" : "岩石のボス。ステージ、ボスともに完成。" }
+    "Description" : "岩石のボス。ステージ、ボスともに完成。", 
+    "BGcolor" : [35,19,0]}
