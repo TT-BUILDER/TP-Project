@@ -1,0 +1,7 @@
+{
+    "intro" : false,
+    "loop" : true,
+    "type" : "SE",
+    "file" : "stoneMoving.mp3",
+    "fileIntro" : null
+}
