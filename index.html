@@ -12,7 +12,7 @@
 <html>
     <head>
         <title>test of Javascript</title>
-        <link rel="icon" href="">
+        <link rel="icon" href="data:,">
         <!--上記のアイコンは仮表示。のちに正しいものをセットする-->
         <!--
             今は亡きImageLoader（開発初期版）
@@ -96,7 +96,7 @@
             margin-bottom: 5px;
         }
 
-        button#speakerSwitchOn{
+        .speakerSwitchOn{
             display: block;
             margin-top: 5px;
             margin-bottom: 5px;
@@ -105,7 +105,7 @@
             background-color: rgb(128, 128, 255);
         }
 
-        button#speakerSwitchOff{
+        .speakerSwitchOff{
             display: block;
             margin-top: 5px;
             margin-bottom: 5px;
@@ -124,9 +124,9 @@
         <div class="texts">
             <!--<img id="speakerIMG" src="./assets/imgs/Speaker.png"><br>-->
             
-            <button id="speakerSwitchOff" >サウンド：オフ</button>
+            <button id="speakerSwitch" class="speakerSwitchOn" >サウンド：オン</button>
         
-            <button id="debugButton" class ="debug">デバッグモード：オン</button>
+            <button id="debugButton" class ="debug">デバッグモード：オフ</button>
             <button id="playerInvincible" class ="debug">無敵モード：オン</button>
             <button id="cameraTest" class ="debug">カメラモード：だいたい追従</button>
             

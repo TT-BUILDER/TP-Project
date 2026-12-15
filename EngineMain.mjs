@@ -13,7 +13,7 @@ import { showTILESIZE, TileRender } from "./TileRender.mjs";                //�
 import { TILESIZE } from "./TileRender.mjs";                                //タイルサイズ定数
 import { imgRender } from "./ImgRender.mjs";                                //イメージレンダー
 //スプライト、NPC
-import { NowCanvasContext, setIsNowBossAnimationF, sprite } from "./Sprite.mjs";                    //スプライトクラス
+import { Healer, HealerManager, NowCanvasContext, setIsNowBossAnimationF, sprite } from "./Sprite.mjs";                    //スプライトクラス
 import { Enemy } from "./Sprite.mjs";                                       //エネミークラス
 import { EnemyManager } from "./Sprite.mjs";                                //エネミーマネジメントクラス
 import { Effect } from "./Sprite.mjs";                                      //エフェクトクラス
@@ -69,7 +69,7 @@ const playerInvincibleButton = document.getElementById("playerInvincible");
 //カメラモードのセレクト
 const cameraFurtureTestingButton = document.getElementById("cameraTest");
 //
-const speakerSwicthElm = document.getElementById("speakerSwitchOff");
+const speakerSwicthElm = document.getElementById("speakerSwitch");
 //console.log(speakerSwicthElm.id);
 
 export let fps = 0;
@@ -89,15 +89,23 @@ let cameraMode = 0; //0はだいたい追従
 let playerDebugInvincibleF = true; //falseは当たり前だがnot無敵
 
 //BGMいる？
-let onBGM = false;
-let onSE = false;
+let onBGM = true;
+let onSE = true;
 
 //ボリューム
-export let BGMvolume = 15;
-export let SEvolume = 25;
-let lastBGMvolume = 15;
-let lastSEvolume = 25;
+export let BGMvolume = 40;
+export let SEvolume = 50;
+let lastBGMvolume = BGMvolume;
+let lastSEvolume = SEvolume;
+let instantBGMvolChange = 0;
+let instantSEvolChange = 0;
 
+export function BGMvolumeInstantChange(value){
+    instantBGMvolChange = Math.min(1,Math.max(-1,value));
+}
+export function SEvolumeInstantChange(value){
+    instantSEvolChange = Math.min(1,Math.max(-1,value));
+}
 
 
 //入れるステージリスト
@@ -142,8 +150,8 @@ const ScB = ScreenB.getContext("2d");                       //2Dメソッド取�
 ScB.font = `${TextSize}px monospace`;
 ScB.textBaseline = "middle";
 const BufferRatio = 3/4;
-const ScWidth = 960;                                       //バッファ横サイズ
-const ScHeight = ScWidth*BufferRatio;                       //バッファ縦サイズ
+export const ScWidth = 960;                                       //バッファ横サイズ
+export const ScHeight = ScWidth*BufferRatio;                       //バッファ縦サイズ
 export let BtoCRatioX = canvas.width/ScWidth;
 export let BtoCRatioY = canvas.height/ScHeight;
 let CtoBRatioX = ScWidth/canvas.width;
@@ -971,6 +979,7 @@ setContextForBuf(canvas,ctx);
 //マネージャー系
 export const EnM = new EnemyManager(100);
 export const EfM = new EffectManager(200);
+export const HlM = new HealerManager(200);
 const TR = new TileRender(ScreenB,ScB);                     //タイルレンダーインスタンス
 export const AuM = new audio();                             //オーディオインスタンス
 const audioInfo = {};
@@ -1082,9 +1091,12 @@ let seHandler_pla_damaged = null;
 let seHandler_pla_step = null;
 let seHandler_pla_jump = null;
 let seHandler_pla_attack = null;
+let seHandler_pla_healing = null;
 
 let seHandler_NowBoss_damaged = null;
 let seHandler_NowBoss_action = null;
+
+let BGM_Handler = null;
 
 //最適化変数
 let tempDir = 0;
@@ -1294,8 +1306,22 @@ Promise.all([
                 SEM.AddAudioFromInfo("pla_jump" , "./assets/sounds/SE/pla_jump_info.json" , "./assets/sounds/SE/"),
                 SEM.AddAudioFromInfo("pla_noDamaged" , "./assets/sounds/SE/pla_noDamaged_info.json" , "./assets/sounds/SE/"),
                 SEM.AddAudioFromInfo("pla_damaged" , "./assets/sounds/SE/pla_damaged_info.json" , "./assets/sounds/SE/"),
+                SEM.AddAudioFromInfo("pla_damaged_slip" , "./assets/sounds/SE/pla_damaged_slip_info.json" , "./assets/sounds/SE/"),
                 SEM.AddAudioFromInfo("boss_damaged" , "./assets/sounds/SE/boss_damaged_info.json" , "./assets/sounds/SE/"),
-                SEM.AddAudioFromInfo("pla_attack" , "./assets/sounds/SE/pla_attack_info.json" , "./assets/sounds/SE/")
+                SEM.AddAudioFromInfo("pla_attack" , "./assets/sounds/SE/pla_attack_info.json" , "./assets/sounds/SE/"),
+                SEM.AddAudioFromInfo("pla_healing" , "./assets/sounds/SE/pla_healing_info.json" , "./assets/sounds/SE/"),
+
+                SEM.AddAudioFromInfo("npc_stoneMoving" , "./assets/sounds/SE/stoneMoving_info.json" , "./assets/sounds/SE/"),
+                SEM.AddAudioFromInfo("npc_friendyIce_BallRolling" , "./assets/sounds/SE/snowBallRolling_info.json" , "./assets/sounds/SE/"),
+                SEM.AddAudioFromInfo("npc_snowBallRolling" , "./assets/sounds/SE/snowBallRollingLoop_info.json" , "./assets/sounds/SE/"),
+                SEM.AddAudioFromInfo("npc_icicleBreak" , "./assets/sounds/SE/IcicleBreak_info.json" , "./assets/sounds/SE/"),
+                
+                SEM.AddAudioFromInfo("rockBossBreaking" , "./assets/sounds/SE/rockBossBreaking_info.json" , "./assets/sounds/SE/"),
+                SEM.AddAudioFromInfo("rockBossBreak" , "./assets/sounds/SE/rockBossBreak_info.json" , "./assets/sounds/SE/"),
+                SEM.AddAudioFromInfo("boss_snowBallThrowing" , "./assets/sounds/SE/snowBallThrowing_info.json" , "./assets/sounds/SE/"),
+                SEM.AddAudioFromInfo("boss_snowBossFrozing" , "./assets/sounds/SE/snowBossFrozing_info.json" , "./assets/sounds/SE/"),
+                SEM.AddAudioFromInfo("boss_barrier_defender_break" , "./assets/sounds/SE/boss_barrier_defender_break_info.json" , "./assets/sounds/SE/"),
+                SEM.AddAudioFromInfo("boss_barrier_defender_hit" , "./assets/sounds/SE/boss_barrier_defender_hit_info.json" , "./assets/sounds/SE/"),
 
             ]);
 
@@ -1387,19 +1413,22 @@ Promise.all([
                 if (onBGM || onSE){
                     onBGM = false;
                     onSE = false;
-                    speakerSwicthElm.id = "speakerSwitchOff";
+                    speakerSwicthElm.className = "speakerSwitchOff";
                     speakerSwicthElm.innerText = "サウンド：オフ"
                     lastBGMvolume = BGMvolume;
                     lastSEvolume = SEvolume;
                     BGMvolume = 0;
                     SEvolume = 0;
+                    
+                    SEM.stopAll();
                 } else {
                     onBGM = true;
                     onSE = true;
-                    speakerSwicthElm.id = "speakerSwitchOn";
+                    speakerSwicthElm.className = "speakerSwitchOn";
                     speakerSwicthElm.innerText = "サウンド：オン"
                     BGMvolume = lastBGMvolume;
                     SEvolume = lastSEvolume;
+                    
                 }
             });
 
@@ -1556,7 +1585,7 @@ async function init (){
     //ステージの呼び出し
     //await mainStage.changeStage("GrandFloor");
     //await mainStage.changeStage("water_debug");
-    await mainStage.changeStage("Map_2");
+    await mainStage.changeStage("Map_1");
     //await mainStage.changeStage("final");
     //player.setPos(9/2*TILESIZE,8/2*TILESIZE);
     //NowBoss.setPos(TR.MapWidth/3*TILESIZE,TR.MapHeight/3*TILESIZE,0)
@@ -1572,7 +1601,7 @@ async function init (){
     );
     */
     //リサイズイベント設定
-    window.addEventListener( "resize" , function(){ ResizeCanvas()});
+    //window.addEventListener( "resize" , function(){ ResizeCanvas()});
     
 }
 
@@ -1585,6 +1614,8 @@ function loop(timestamp){
 //メインループ
 async function main(timestamp = performance.now()){
 
+    showHP = DebugMode;
+    
     /* FPS Counting feature was built by VS code's AI */
 
         if (lastFrameTime === 0) {
@@ -1622,8 +1653,12 @@ async function main(timestamp = performance.now()){
 
     GLOBAL_PASSED_FRAME_COUNTER++;
 
-    if (playerKey.pulsekeyPause && !toFadeStage){
-        isPause = !isPause;
+    if (
+        !isNowBossAnimation &&
+        playerKey.pulsekeyPause && !toFadeStage
+    ){
+        
+        if (mainStage.StType == "GrandFloor" || typeof(NowBoss) === "object") isPause = !isPause;
     }
 
     if (!onBGM || !onSE){
@@ -1638,12 +1673,19 @@ async function main(timestamp = performance.now()){
         if (!isNowBossAnimation) plyayerAction();
         //ボスの処理
         bossAction();
-        //エネミーの処理
-        enemyAction();
+        
+        if (!isNowBossAnimation){
+            //エネミーの処理
+            enemyAction();
+            //回復オーブの処理
+            HealerAction();
+        }
+
         //エフェクトの処理
         EffectAction();
         //ステージギミック
         StageGimmick();
+
     }
     //ステージ変更リクエストの処理
     executeSCRequest();
@@ -1848,10 +1890,12 @@ async function setStage(stageName){
 
     //BGMの強制停止
     void AuM.stopAll();
+    void SEM.stopAll();
 
     //NPCをすべて停止
     EnM.Disable();
     EfM.Disable();
+    HlM.Disable();
 
     //マップデータの読み込み
     try {
@@ -1886,6 +1930,7 @@ async function setStage(stageName){
     player.setGravity(0.7);
     EnM.Enable();
     EfM.Enable();
+    HlM.Enable();
 
 
     /* effectMode = 1 => 横波揺れ
@@ -1978,14 +2023,23 @@ async function setStage(stageName){
                 // AudioContext の resume がユーザー入力待ちになる場合でも、
                 // その間にボス生成やステージ設定を続けられるように非同期処理を待たない。
                 if (onBGM) {
+                    /*
                     void AuM.play(temp["BGM"], {
                         volume : BGMvolume/100,
                         pan : 0.0,
                         loop: true
                     });
+                    */
+                    BGM_Handler = await AuM.play(temp["BGM"], {
+                        volume : BGMvolume/100,
+                        pan : 0.0,
+                        loop: true
+                    });
+                    console.log(BGM_Handler);
 
                 } else {
-                    void AuM.stopAll();
+                    BGM_Handler = null;
+                    AuM.stopAll();
 
                 }
             }
@@ -2002,6 +2056,7 @@ async function setStage(stageName){
         //
         NowBoss = 0;
         if (onBGM) {
+
             /*
             void AuM.play(｛BGMキー｝, {
                 volume : 1,
@@ -2010,7 +2065,9 @@ async function setStage(stageName){
             });
             */
         } else {
-            void AuM.stopAll();
+            //void AuM.stopAll();
+            BGM_Handler = null;
+            AuM.stopAll();
         }
         
         
@@ -2173,6 +2230,15 @@ function RenderBufferCorrect(){
             order.push(["Effect",i,AcEf[i].py]);
         }
     }
+    const AcHl = HlM.spriteList.filter(
+        function(npc){
+            return npc.active === true;
+        });
+    if (AcHl.length > 0) {
+        for (let i = 0; i<AcHl.length; i++){
+            order.push(["Healer",i,AcHl[i].py]);
+        }
+    }
     if (NowBoss != 0) {
         order.push(["Boss",-1,NowBoss.py]);
     }
@@ -2192,6 +2258,9 @@ function RenderBufferCorrect(){
             } else if (column[0] == "Effect"){
                 const npc = AcEf[column[1]];
                 npc.RenderMyself(renderCamera.camX,renderCamera.camY,"blue",false);
+            } else if (column[0] == "Healer"){
+                const npc = AcHl[column[1]];
+                npc.RenderMyself(renderCamera.camX,renderCamera.camY,"purple",false);
             } else if (column[0] == "Boss"){
                 if (NowBoss.nonDamage) {
                     NowBoss.RenderMyself(renderCamera.camX,renderCamera.camY,"green",showHP);
@@ -2199,7 +2268,7 @@ function RenderBufferCorrect(){
                     NowBoss.RenderMyself(renderCamera.camX,renderCamera.camY,"yellow",showHP);
                 }
             } else {
-                console.error(`Error! : unknown Rendering Type! ${colmun[0]} at ${i}`);
+                console.error(`Error! : unknown Rendering Type! ${column[0]} at ${i}`);
             }
         }
 
@@ -2243,6 +2312,26 @@ function renderHUD(){
         570*playerHPdiv,
         48
     );
+
+    if (NowBoss != 0){
+        const bossHPdiv = NowBoss.hp/NowBoss.MaxHp;
+
+        ScB.fillStyle = "rgb(160,0,0)";
+        ScB.fillRect(
+            ScreenB.width*0.1,
+            ScreenB.height*0.025,
+            ScreenB.width*0.8,
+            TILESIZE/2
+        );
+        //下段、HP
+        ScB.fillStyle = "rgb(0,223,0)";
+        ScB.fillRect(
+            ScreenB.width*0.1,
+            ScreenB.height*0.025,
+            ScreenB.width*0.8*bossHPdiv,
+            TILESIZE/2
+        );
+    }
 
     const nowHUDtype = "HUD";
     ScB.drawImage(
@@ -2339,9 +2428,9 @@ function RenderCanvas(){
     ctx.textBaseline = "top";
     ctx.textAlign = "start";
     if (keyConfig == 0){
-        ctx.fillText("キーモード：ORG",0,canvas.height-TextSize);
+        ctx.fillText("キーモード：ORG",0,0);
     } else {
-        ctx.fillText("キーモード：FPS",0,canvas.height-TextSize);
+        ctx.fillText("キーモード：FPS",0,0);
     }
 
 
@@ -2523,7 +2612,7 @@ function RenderCanvas(){
                     pauseCursorItem--;
                 }
                 pauseCursorItem = mod(pauseCursorItem,3);
-                textWrite(0,0,"＜キーコンフィグ＞");
+                textWrite(1,0,"＜　サウンド　＞");
                 textWrite(3,1,"BGM:Vol");
                 textWrite(3,3,"SE :Vol");
                 textWrite(9,5,"移動キーで音量変更");
@@ -2568,6 +2657,9 @@ function RenderCanvas(){
                     textWrite(4,3,String(Math.round(SEvolume/100)));
 
                 }
+
+
+
             } else {
                 //textWrite(3,3,"BGM又はSEがオフです。");
                 textWrite(4,3,"サウンドがオフです。");
@@ -2587,20 +2679,35 @@ function RenderCanvas(){
         //rendertxtBuffer(tsx/4+(UCX/2),tsy/2+UCY,tsx,tsy);
         rendertxtBuffer(UCX/2,UCY,tsx,tsy);
 
-    }
 
+
+    }
+    /*
+    lastBGMvolume = BGMvolume;
+    lastSEvolume = SEvolume;
+    */
     if (DebugMode){
         //それっぽい見た目のFPSカウンタ
         const uts = TextSize*2/3;
+        const rectWidth = uts*7;
         ctx.fillStyle = "black";
-        ctx.fillRect(0,0,uts*7,uts*3);
+        ctx.fillRect(canvas.width-rectWidth,0,rectWidth,uts*3);
         ctx.font = `${uts}px monospace`;
         ctx.textBaseline = "top";
         ctx.textAlign = "start";
         ctx.fillStyle = "rgb(0, 160, 0)";
-        ctx.fillText(`FPS:${Math.round(fps*10)/10}`,0,0);
-        ctx.fillText(`Delta:${Math.round(frameDelta*10)/10}`,0,uts);
-        ctx.fillText(`FrmCo:${Math.round(fpsFrameCount*10)/10}`,0,uts*2);
+        ctx.fillText(`FPS:${Math.round(fps*10)/10}`,canvas.width-rectWidth,0);
+        ctx.fillText(`Delta:${Math.round(frameDelta*10)/10}`,canvas.width-rectWidth,uts);
+        if (fps >= 58) {
+            ctx.fillText("STATE : GOOD",canvas.width-rectWidth,uts*2);
+        } else if (fps >= 45) {
+            ctx.fillText("STATE : OUCH",canvas.width-rectWidth,uts*2);
+        } else if (fps >= 30) {
+            ctx.fillText("STATE : POOP",canvas.width-rectWidth,uts*2);
+        } else {
+            ctx.fillText("STATE : FUCK",canvas.width-rectWidth,uts*2);
+        }
+        //ctx.fillText(`FrmCo:${Math.round(fpsFrameCount*10)/10}`,canvas.width-rectWidth,uts*2);
     }
     ctx.restore();
 
@@ -3168,12 +3275,19 @@ function plyayerAction(){
             
             player.VLOCK = true;
             player.changeAnimState("stepping");
-
+            
+            player.soundPlay(
+                "pla_step",
+                "step",
+                SEvolume/100
+            );
+            /*
             seHandler_pla_step = SEM.play("pla_step",{
                 volume : SEvolume/100,
                 pan : 0.0,
                 loop : false
             });
+            */
 
         } else {
             if (player.vz >= 0) {
@@ -3189,23 +3303,36 @@ function plyayerAction(){
                 player.setVectorNoLimit(player.vx*1.25,player.vy*1.25);
                 player.changeAnimState("jumping");
                 
+                player.soundPlay(
+                    "pla_jump",
+                    "jump",
+                    SEvolume/100
+                );
+                /*
                 seHandler_pla_jump = SEM.play("pla_jump",{
                     volume : SEvolume/100,
                     pan : 0.0,
                     loop : false
                 });
+                */
             }
         }
         
         //攻撃モーション
         if (playerKey.pulsekeyA_button && player.animationState != "attacking") {
             
+            player.soundPlay(
+                "pla_attack",
+                "attack",
+                SEvolume/100
+            );
+            /*
             seHandler_pla_attack = SEM.play("pla_attack",{
                 volume : SEvolume/100,
                 pan : 0.0,
                 loop : false
             });
-
+            */
             const SwordEffectidx = EfM.spawnNPC(
                 player.px+(VecDirList[player.direction][0]*player.sx/2),
                 player.py+(VecDirList[player.direction][1]*player.sy/2),
@@ -3336,14 +3463,34 @@ function plyayerAction(){
 
         } else if (player.animationState == "damaging") /*Damaging*/ {
 
-            
-            
+            player.soundPlay(
+                "pla_damaged",
+                "damage",
+                SEvolume/100
+            );
+            /*
             seHandler_pla_damaged = SEM.play("pla_damaged" , {
                 volume : SEvolume/100,
                 pan : 0.0,
                 loop : false
             });
+            */
+            player.animationState = lastPlayerState;
             
+        } else if (player.animationState == "damaging_slip") /*Damaging*/ {
+
+            player.soundPlay(
+                "pla_damaged_slip",
+                "damage_slip",
+                SEvolume/100
+            );
+            /*
+            seHandler_pla_damaged = SEM.play("pla_damaged" , {
+                volume : SEvolume/100,
+                pan : 0.0,
+                loop : false
+            });
+            */
             player.animationState = lastPlayerState;
             
         } else if (player.animationState == "toReset") /*Set to 1 or 2*/ {
@@ -3388,9 +3535,11 @@ function plyayerAction(){
                 player.py+(VecDirList[player.direction][1]*plaAttackAABB.sy/2),
                 player.pz
             );
+            plaAttackAABB.active = true;
 
             plaAttackAABB.direction = player.direction;
         } else {
+            plaAttackAABB.active = false;
             plaAttackAABB.setAlpha(0);
             plaAttackAABB.setPos(65536*deltaVector,65536*deltaVector,65536*deltaVector);
         }
@@ -3513,6 +3662,22 @@ function enemyAction(){
         } else {
             npc.EnemyAction(NowMapCollision,TILESIZE,i);
         }
+
+    }
+
+}
+function HealerAction(){
+    
+    //アクティブなやつのみ抽出
+    let AcHl = HlM.spriteList.filter(
+        function(npc){
+            return npc.active === true;
+        });
+    //console.log(AcEn.length);
+    //抽出したやつらのプログラムを実行
+    for (let i = 0; i < AcHl.length; i++) {
+        let npc = AcHl[i];
+        npc.HlMove(NowMapCollision,TILESIZE,i);
 
     }
 
