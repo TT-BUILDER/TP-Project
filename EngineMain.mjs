@@ -1483,6 +1483,7 @@ Promise.all([
             ctx.fillStyle = "rgb(0,0,0)";
             ctx.fillText("Now Loading... Please wait a moment.",0,0);
             ctx.fillText("State : Promise Process End!",0,TextSize);
+            ctx.fillText("開始されない場合はクリックしてください。",0,TextSize*2);
             
             //読み込み完了
             loading = 0;
@@ -2094,26 +2095,20 @@ async function setStage(stageName){
                     //VS code's AI
                     // AudioContext の resume がユーザー入力待ちになる場合でも、
                     // その間にボス生成やステージ設定を続けられるように非同期処理を待たない。
-                    if (onBGM) {
-                        /*
-                        void AuM.play(temp["BGM"], {
-                            volume : BGMvolume/100,
-                            pan : 0.0,
-                            loop: true
-                        });
-                        */
-                        BGM_Handler = await AuM.play(temp["BGM"], {
-                            volume : BGMvolume/100,
-                            pan : 0.0,
-                            loop: true
-                        });
-                        console.log(BGM_Handler);
+                    /*
+                    void AuM.play(temp["BGM"], {
+                        volume : BGMvolume/100,
+                        pan : 0.0,
+                        loop: true
+                    });
+                    */
+                    BGM_Handler = await AuM.play(temp["BGM"], {
+                        volume : BGMvolume/100,
+                        pan : 0.0,
+                        loop: true
+                    });
+                    console.log(BGM_Handler);
 
-                    } else {
-                        BGM_Handler = null;
-                        AuM.stopAll();
-
-                    }
                 }
 
                 BossCorrect = true;
