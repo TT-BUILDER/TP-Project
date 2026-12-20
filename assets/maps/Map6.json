@@ -1,6 +1,8 @@
 { "Position" : [320,384], 
-"MapSize" : [21,15], 
-"Direction" : 0, 
-"isThereBoss" : true, 
-"BossPass" : "./assets/Boss/Boss5.json", 
-"Description" : "ビームのテスト中…" }
+ "MapSize" : [21,15], 
+ "Direction" : 0, 
+ "isThereBoss" : true, 
+ "BossPass" : "./assets/Boss/Boss5.json", 
+ "enable" : false,
+ "stageTitle" : "ラストステージ",
+ "Description" : "グラフィック未完成" }

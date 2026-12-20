@@ -3,4 +3,6 @@
  "Direction" : 0,
  "isThereBoss" : true,
  "BossPass" : "./assets/Boss/Boss3.json",
- "Description" : "樹木のボス。まだボスが半分完成していない。" }
+ "enable" : false,
+ "stageTitle" : "樹木ステージ",
+ "Description" : "グラフィック未完成" }
