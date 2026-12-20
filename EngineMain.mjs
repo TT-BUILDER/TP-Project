@@ -735,6 +735,8 @@ class camera {
 
         }
 
+        
+
         this.setScreenColorRelative(
             this.asyncFadeVR,
             this.asyncFadeVG,
@@ -1130,9 +1132,21 @@ const attackPad = new Pad();
 export const plaAttackAABB = new sprite(player.px,player.py,0,0,0,"PlaAtAABB");
 
 //              時間がかかる初期化
-
+function waitForCanvasClick() {
+    return new Promise((resolve) => {
+        canvas.addEventListener('click', (event) => {
+        // クリックされた座標も取得して返す
+        const rect = canvas.getBoundingClientRect();
+        const x = event.clientX - rect.left;
+        const y = event.clientY - rect.top;
+        
+        resolve({ x, y, event });
+        }, { once: true });
+    });
+}
 Promise.all([
 
+    
     setShowingHowToPlay(),
     console.log("initalizing start!"),
 
@@ -1263,6 +1277,8 @@ Promise.all([
 
                 img.AddImg("stageSelectSelector","./assets/imgs/warpHole_Selectorpng.png"),
 
+                img.AddImg("gate","./assets/imgs/THE_GATE.png"),
+
                 img.AddImg("player_assets1","./assets/imgs/player_walk_v2.png"),
 
                 img.AddImg("rockBoss_assets","./assets/imgs/Rock_Boss.png"),
@@ -1301,6 +1317,7 @@ Promise.all([
                 //AuM.AddAudioFromInfo("Map2_Battle","./assets/sounds/BGM/map2_battle_info.json","./assets/sounds/BGM/"),
                 AuM.AddAudioFromInfo("Map2_Battle","./assets/sounds/BGM/ReleaseV/map2_battle_info.json","./assets/sounds/BGM/ReleaseV/"),
                 AuM.AddAudioFromInfo("Credit","./assets/sounds/BGM/ReleaseV/CreditIdea_info.json","./assets/sounds/BGM/ReleaseV/"),
+                AuM.AddAudioFromInfo("GrandFloor","./assets/sounds/BGM/ReleaseV/grandFloor_info.json","./assets/sounds/BGM/ReleaseV/"),
                 
                 SEM.AddAudioFromInfo("pla_step" , "./assets/sounds/SE/pla_step_info.json" , "./assets/sounds/SE/"),
                 SEM.AddAudioFromInfo("pla_jump" , "./assets/sounds/SE/pla_jump_info.json" , "./assets/sounds/SE/"),
@@ -1318,6 +1335,7 @@ Promise.all([
                 
                 SEM.AddAudioFromInfo("rockBossBreaking" , "./assets/sounds/SE/rockBossBreaking_info.json" , "./assets/sounds/SE/"),
                 SEM.AddAudioFromInfo("rockBossBreak" , "./assets/sounds/SE/rockBossBreak_info.json" , "./assets/sounds/SE/"),
+                SEM.AddAudioFromInfo("rockBossCollied" , "./assets/sounds/SE/rockBossCollied_info.json" , "./assets/sounds/SE/"),
                 SEM.AddAudioFromInfo("boss_snowBallThrowing" , "./assets/sounds/SE/snowBallThrowing_info.json" , "./assets/sounds/SE/"),
                 SEM.AddAudioFromInfo("boss_snowBossFrozing" , "./assets/sounds/SE/snowBossFrozing_info.json" , "./assets/sounds/SE/"),
                 SEM.AddAudioFromInfo("boss_barrier_defender_break" , "./assets/sounds/SE/boss_barrier_defender_break_info.json" , "./assets/sounds/SE/"),
@@ -1481,12 +1499,54 @@ Promise.all([
     })()
 ])
 //成功時(resolve)の処理
-.then((value) => {
+.then(async (value) => {
     
-    //if (window.onload) window.onload();
-    //console.log(value);
-    //初期化を開始し、メインループスタート
-    init();
+    //スマホチェック
+    
+    const ua = navigator.userAgent;
+    if (ua.indexOf('iPhone') > 0 || (ua.indexOf('Android') > 0 && ua.indexOf('Mobile') > 0)) {
+        //スマホ
+        ctx.fillStyle = "rgb(255,255,255)";
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle = "rgb(0,0,0)";
+        ctx.fillText("Can't play on smartphone.",0,0);
+        ctx.fillText("スマートフォン、またはタブレットは対応していません。",0,TextSize*4);
+        ctx.fillText("State : not supported device",0,TextSize);
+    } else {
+        
+        //PC・タブレット
+        
+        // メインの操作手段が「指（タッチ）」かどうかを判定
+        const hasNoPhysicalKeyboard = window.matchMedia('(pointer: coarse)').matches;
+
+        if (hasNoPhysicalKeyboard) {
+            
+            ctx.fillStyle = "rgb(255,255,255)";
+            ctx.fillRect(0,0,canvas.width,canvas.height);
+            ctx.fillStyle = "rgb(0,0,0)";
+            ctx.fillText("Can't play without pysical keybord.",0,0);
+            ctx.fillText("本ゲームはキーボード操作になります。",0,TextSize*4);
+            ctx.fillText("If everything looks good, please click on the game screen.",0,TextSize);
+            ctx.fillText("問題のない場合はゲーム画面をクリックしてください。",0,TextSize*5);
+
+            console.log('キャンバスのクリックを待っています...');
+            const clickData = await waitForCanvasClick(canvas);
+            
+            //if (window.onload) window.onload();
+            //console.log(value);
+            //初期化を開始し、メインループスタート
+            init();
+
+        } else {
+            
+            //if (window.onload) window.onload();
+            //console.log(value);
+            //初期化を開始し、メインループスタート
+            init();
+        }
+
+    }
+
 
 })
 //失敗時(reject)の処理
@@ -1583,9 +1643,9 @@ export function screenSetOffset(px = 0,py = 0){
 async function init (){
 
     //ステージの呼び出し
-    //await mainStage.changeStage("GrandFloor");
+    await mainStage.changeStage("GrandFloor");
     //await mainStage.changeStage("water_debug");
-    await mainStage.changeStage("Map_1");
+    //await mainStage.changeStage("Map_1");
     //await mainStage.changeStage("final");
     //player.setPos(9/2*TILESIZE,8/2*TILESIZE);
     //NowBoss.setPos(TR.MapWidth/3*TILESIZE,TR.MapHeight/3*TILESIZE,0)
@@ -1629,7 +1689,7 @@ async function main(timestamp = performance.now()){
 
         fpsFrameCount += 1;
         fpsElapsed += elapsed;
-        if (timestamp - fpsSampleStart >= 500) {
+        if (timestamp - fpsSampleStart >= 1000) {
             fps = (fpsFrameCount * 1000) / fpsElapsed;
             fpsFrameCount = 0;
             fpsElapsed = 0;
@@ -1666,7 +1726,7 @@ async function main(timestamp = performance.now()){
         SEvolume = 0;
     }
 
-    
+    AuM.setVolume(BGM_Handler,BGMvolume/100);    
 
     if (!actionStop && !isPause && isStageSelect <= 0){
         //プレイヤーの処理
@@ -1674,9 +1734,10 @@ async function main(timestamp = performance.now()){
         //ボスの処理
         bossAction();
         
+        //エネミーの処理
+        enemyAction();
+        
         if (!isNowBossAnimation){
-            //エネミーの処理
-            enemyAction();
             //回復オーブの処理
             HealerAction();
         }
@@ -1838,7 +1899,7 @@ function playerSelect(key){
     playerCameraSet();
     //player.nonDamage = true;
     player.setSpeedLim(true);
-    player.debugInvincible = playerDebugInvincibleF;
+    //player.debugInvincible = playerDebugInvincibleF;
     //player.hp = 1;
     //player.setCollision(false);
     //renderCamera.setCameraEffect(1,4,2,0,0,2);
@@ -1897,6 +1958,9 @@ async function setStage(stageName){
     EfM.Disable();
     HlM.Disable();
 
+    let loadCorrect = false;
+    let BossCorrect = false;
+
     //マップデータの読み込み
     try {
         NowMap = Maps[stageName];
@@ -1912,151 +1976,168 @@ async function setStage(stageName){
             TR.setBGcolor(0,0,0);
         }
 
+        loadCorrect = true;
+
     } catch (error) {
         console.error(`Error : ${error} undefined Map key : ${stageName}`);
-    }
-    playerSelect("KNIGHT");
-    
-    /*
-    player.initalize(
-        NowMapJSON["Position"][0]*(TILESIZE/showTILESIZE),
-        NowMapJSON["Position"][1]*(TILESIZE/showTILESIZE),
-        plSize,
-        plSize,
-        45);
-    */
-    
-    player.setSlowDownV(3);
-    player.setGravity(0.7);
-    EnM.Enable();
-    EfM.Enable();
-    HlM.Enable();
-
-
-    /* effectMode = 1 => 横波揺れ
-        X ... 周波数
-        Y ... 振幅
-        Z ... ノイズ強度
-        W ... 位相
-        U ... 位相速度    
-    */
-    //メインホールのみ専用のスプライトを召喚
-    if (stageName == "GrandFloor"){
-
-        TR.newLoadImg(img.imgList["MapTile_2"]);
-
-        const warpHolePoint = [
-            [768,192],
-            [576,192],
-            [384,192],
-            //[832,192],
-        ];
-
-        for (let i = 0; i<warpHolePoint.length; i++){
-            EfM.spawnNPC(
-                warpHolePoint[i][0]*VisualDeltaVector,
-                warpHolePoint[i][1]*VisualDeltaVector,
-                0,
-                TILESIZE*2,
-                TILESIZE*2,
-                TILESIZE*2,
-                "WarpHole",
-                0,
-                0,
-                0,
-                [i+1]
-            );
-        }
-        //ラスボス専用（仮）のワープホール
-        EfM.spawnNPC(
-                144*VisualDeltaVector,
-                240*VisualDeltaVector,
-                0,
-                TILESIZE*3,
-                TILESIZE*3,
-                TILESIZE*3,
-                "WarpHole",
-                0,
-                0,
-                0,
-                [5]
-            );
-        EfM.spawnNPC(
-                480*VisualDeltaVector,
-                1168*VisualDeltaVector,
-                0,
-                TILESIZE*3,
-                TILESIZE*3,
-                TILESIZE*3,
-                "test"
-        )
-        //[496,160]
-    } else if (stageName == "Map_1"){
-        TR.newLoadImg(img.imgList["MapTile_Rock"]);
-        renderCamera.setCameraEffect(1,3,1,0,0,1);
-        renderCamera.setBGRayColor(255,16,0,16);
-    } else if (stageName == "Map_2"){
-        TR.newLoadImg(img.imgList["MapTile_Snow"]);
-        renderCamera.setBGRayColor(0,128,255,16);
-    } else if (stageName == "Map_4"){
-        renderCamera.setCameraEffect(1,1.5,3,1,0,2.5);
-        renderCamera.setBGRayColor(0,127,255,64);
+        loadCorrect = false;
     }
 
-    if (NowMapJSON["isThereBoss"] == true) {
-        //ボスのjsonからBGMパスを読んで、BGMの再生を開始する。
-        try {
-            const temp = await fetchJSON(NowMapJSON["BossPass"]); 
-            NowBoss = new Boss(
-                temp["Position"][0]*(TILESIZE/showTILESIZE),
-                temp["Position"][1]*(TILESIZE/showTILESIZE),
-                plSizeX*temp["sizeX"],
-                plSizeX*temp["sizeY"],
-                plSizeX*temp["sizeZ"],
-                temp["Name"],
-                //temp["status"][5]
-                temp["HP"]
-            );
-            if (temp["BGM"] != null) {
+    if (loadCorrect){
+    
+        playerSelect("KNIGHT");
+        
+        /*
+        player.initalize(
+            NowMapJSON["Position"][0]*(TILESIZE/showTILESIZE),
+            NowMapJSON["Position"][1]*(TILESIZE/showTILESIZE),
+            plSize,
+            plSize,
+            45);
+        */
+        
+        player.setSlowDownV(3);
+        player.setGravity(0.7);
+        EnM.Enable();
+        EfM.Enable();
+        HlM.Enable();
 
-                //VS code's AI
-                // AudioContext の resume がユーザー入力待ちになる場合でも、
-                // その間にボス生成やステージ設定を続けられるように非同期処理を待たない。
-                if (onBGM) {
-                    /*
-                    void AuM.play(temp["BGM"], {
-                        volume : BGMvolume/100,
-                        pan : 0.0,
-                        loop: true
-                    });
-                    */
-                    BGM_Handler = await AuM.play(temp["BGM"], {
-                        volume : BGMvolume/100,
-                        pan : 0.0,
-                        loop: true
-                    });
-                    console.log(BGM_Handler);
 
-                } else {
-                    BGM_Handler = null;
-                    AuM.stopAll();
+        /* effectMode = 1 => 横波揺れ
+            X ... 周波数
+            Y ... 振幅
+            Z ... ノイズ強度
+            W ... 位相
+            U ... 位相速度    
+        */
+        //メインホールのみ専用のスプライトを召喚
 
-                }
+        if (stageName == "GrandFloor"){
+
+            TR.newLoadImg(img.imgList["MapTile_2"]);
+
+            const warpHolePoint = [
+                [768,160,"Map_1"],
+                [576,160,"Map_2"],
+                [384,160,"Map_3"],
+                //[832,192],
+            ];
+
+            //npc.memory = [ <ステージ名> , <注釈> , <遊べるかどうか> , <ステージキー>]
+            for (let i = 0; i<warpHolePoint.length; i++){
+                EfM.spawnNPC(
+                    warpHolePoint[i][0]*VisualDeltaVector,
+                    warpHolePoint[i][1]*VisualDeltaVector,
+                    0,
+                    TILESIZE*2,
+                    TILESIZE*2,
+                    TILESIZE*2,
+                    "WarpHole",
+                    0,
+                    0,
+                    0,
+                    [MapJSONs[warpHolePoint[i][2]]["stageTitle"],MapJSONs[warpHolePoint[i][2]]["Description"],MapJSONs[warpHolePoint[i][2]]["enable"],warpHolePoint[i][2]]
+                );
             }
-
-
-        } catch (e) {
-            console.error(`Error : ${e} Not Found Pass : ${NowMapJSON["BossPass"]}`);
-            
-            playerCameraSet(0);
-            lastCameraX = playerCamera.camX;
-            lastCameraY = playerCamera.camY;
+            //ラスボス専用（仮）のワープホール "final"
+            EfM.spawnNPC(
+                    144*VisualDeltaVector,
+                    208*VisualDeltaVector,
+                    0,
+                    TILESIZE*3,
+                    TILESIZE*3,
+                    TILESIZE*3,
+                    "WarpHole",
+                    0,
+                    0,
+                    0,
+                    [MapJSONs["final"]["stageTitle"],MapJSONs["final"]["Description"],MapJSONs["final"]["enable"],"final"]
+                );
+            EfM.spawnNPC(
+                    480*VisualDeltaVector,
+                    1168*VisualDeltaVector,
+                    0,
+                    TILESIZE*3,
+                    TILESIZE*3,
+                    TILESIZE*3,
+                    "test"
+            )
+            //[496,160]
+        } else if (stageName == "Map_1"){
+            TR.newLoadImg(img.imgList["MapTile_Rock"]);
+            renderCamera.setCameraEffect(1,3,1,0,0,1);
+            renderCamera.setBGRayColor(255,16,0,16);
+        } else if (stageName == "Map_2"){
+            TR.newLoadImg(img.imgList["MapTile_Snow"]);
+            renderCamera.setBGRayColor(0,128,255,16);
+        } else if (stageName == "Map_4"){
+            renderCamera.setCameraEffect(1,1.5,3,1,0,2.5);
+            renderCamera.setBGRayColor(0,127,255,64);
         }
-    } else {
-        //
-        NowBoss = 0;
-        if (onBGM) {
 
+        if (NowMapJSON["isThereBoss"] == true) {
+            //ボスのjsonからBGMパスを読んで、BGMの再生を開始する。
+            try {
+                const temp = await fetchJSON(NowMapJSON["BossPass"]); 
+                NowBoss = new Boss(
+                    temp["Position"][0]*(TILESIZE/showTILESIZE),
+                    temp["Position"][1]*(TILESIZE/showTILESIZE),
+                    plSizeX*temp["sizeX"],
+                    plSizeX*temp["sizeY"],
+                    plSizeX*temp["sizeZ"],
+                    temp["Name"],
+                    //temp["status"][5]
+                    temp["HP"]
+                );
+                if (temp["BGM"] != null) {
+
+                    //VS code's AI
+                    // AudioContext の resume がユーザー入力待ちになる場合でも、
+                    // その間にボス生成やステージ設定を続けられるように非同期処理を待たない。
+                    if (onBGM) {
+                        /*
+                        void AuM.play(temp["BGM"], {
+                            volume : BGMvolume/100,
+                            pan : 0.0,
+                            loop: true
+                        });
+                        */
+                        BGM_Handler = await AuM.play(temp["BGM"], {
+                            volume : BGMvolume/100,
+                            pan : 0.0,
+                            loop: true
+                        });
+                        console.log(BGM_Handler);
+
+                    } else {
+                        BGM_Handler = null;
+                        AuM.stopAll();
+
+                    }
+                }
+
+                BossCorrect = true;
+
+            } catch (e) {
+                console.error(`Error : ${e} Not Found Pass : ${NowMapJSON["BossPass"]}`);
+                
+                playerCameraSet(0);
+                lastCameraX = playerCamera.camX;
+                lastCameraY = playerCamera.camY;
+
+                BossCorrect = false;
+
+            }
+        } else {
+            //
+            NowBoss = 0;
+            if (stageName == "GrandFloor"){
+                BGM_Handler = await AuM.play("GrandFloor", {
+                    volume : BGMvolume/100,
+                    pan : 0.0,
+                    loop: true
+                });
+            }
             /*
             void AuM.play(｛BGMキー｝, {
                 volume : 1,
@@ -2064,20 +2145,26 @@ async function setStage(stageName){
                 loop: true
             });
             */
-        } else {
-            //void AuM.stopAll();
-            BGM_Handler = null;
-            AuM.stopAll();
+            
+            
+            setIsNowBossAnimationF(false);
+
         }
-        
-        
-        setIsNowBossAnimationF(false);
+
+        playerCameraSet(0);
+        lastCameraX = playerCamera.camX;
+        lastCameraY = playerCamera.camY;
+    } else {
+        console.error("map loading failed. can't play.");
+        actionStop = true;
+        renderStop = true;
+        ctx.fillStyle = "rgb(255,255,255)";
+        ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.fillStyle = "rgb(255,0,0)";
+        ctx.fillText("Map Loading failed! マップの読み込みに失敗しました！",0,0);
+        ctx.fillText("State : map JSON was not found",0,TextSize);
 
     }
-
-    playerCameraSet(0);
-    lastCameraX = playerCamera.camX;
-    lastCameraY = playerCamera.camY;
 
 }
 function stageSelect(){
@@ -2705,7 +2792,9 @@ function RenderCanvas(){
         } else if (fps >= 30) {
             ctx.fillText("STATE : POOP",canvas.width-rectWidth,uts*2);
         } else {
-            ctx.fillText("STATE : FUCK",canvas.width-rectWidth,uts*2);
+            //Fワード使うなあほ
+            //ctx.fillText("STATE : FUCK",canvas.width-rectWidth,uts*2);
+            ctx.fillText("STATE : DAMN",canvas.width-rectWidth,uts*2);
         }
         //ctx.fillText(`FrmCo:${Math.round(fpsFrameCount*10)/10}`,canvas.width-rectWidth,uts*2);
     }
@@ -3181,7 +3270,7 @@ function plyayerAction(){
     }
 
 
-    if (!isNowBossAnimation){// || true){
+    if (!isNowBossAnimation && player.hp > 0){// || true){
 
         if (player.pz < 0) spd *= 3;
 
@@ -3348,7 +3437,7 @@ function plyayerAction(){
         /*  アニメーション処理  */
 
         //グラフィック実装時に書き換え必須！！！
-        
+
         //tempDirに何もベクトル制限がなければquadDirの戻り値を入れる。
         if (quadDir() >= 0 && !player.VLOCK && !player.EVLOCK && !player.OVLOCK && !player.ZVLOCK) tempDir = quadDir();
         
@@ -3426,14 +3515,14 @@ function plyayerAction(){
         if (player.animationState == "attacking") /*attacking*/ {
             //攻撃判定の設定
             
-            if (player.animationFrame < 3){
+            if (player.animationFrame < 6){
                 plaAttackAABB.setSize(
                     TILESIZE*2+(TILESIZE/4)*(Math.abs(VecDirList[player.direction][0])),//+10*(Math.abs(VecDirList[player.direction][1])),
                     TILESIZE*2+(TILESIZE/4)*(Math.abs(VecDirList[player.direction][1])),//+10*(Math.abs(VecDirList[player.direction][0])),
-                    TILESIZE*2,
+                    TILESIZE*2.5,
                     TILESIZE*2+(TILESIZE/4)*(Math.abs(VecDirList[player.direction][0])),
                     TILESIZE*2+(TILESIZE/4)*(Math.abs(VecDirList[player.direction][1])),
-                    TILESIZE*2
+                    TILESIZE*2.5
                 );
 
             }
@@ -3514,19 +3603,16 @@ function plyayerAction(){
         //console.log(`VLOCK is ${player.VLOCK}`);
 
     } else {
-        player.setVector(0,0,0);
+        player.setVectorNoLimit(0,0,0);
+        player.setGravity(0);
     }
     //console.log(`player's vec: ${[player.vx,player.vy]}`);
 
-    //HPがなくても空中で投げられてたら動けはする
-    if (player.hp > 0 || player.pz < 0){
+    player.move(NowMapCollision,TILESIZE);
+    playerUnder.setPos(player.px,player.py,player.pz);
+
+    if (player.hp > 0){// || player.pz < 0){
         //setStage("Debug2");
-
-        
-
-        player.move(NowMapCollision,TILESIZE);
-        playerUnder.setPos(player.px,player.py,player.pz);
-        
         
         if (player.animationState == "attacking" && lastPlayerState != "attacking") {
             plaAttackAABB.setAlpha(0.5);
@@ -3545,31 +3631,60 @@ function plyayerAction(){
         }
         
     } else {
-        renderCamera.setScreenColorRelative(-3,0,0,2);
-        if (renderCamera.scA >= 255){
-            mainStage.changeStage("GrandFloor");
+
+        tempDir = Math.floor(fpsFrameCount/7.5)%4;
+
+        //歩きアニメーションをし続ける
+        if (playerUnder.countAnimTick(5+(player.inWater*5))){
+            if (playerUnder.animationFrame >= 3){
+                playerUnder.animationFrame = 0;
+            } else {
+                playerUnder.animationFrame++;
+            }
+        }
+        playerLegImgTrimStX = playerUnder.animationFrame*UnitPlayerGSizeX;
+        if (tempDir >= 0){
+            //V方向はアセットの向きの合うやつを指す
+            playerLegImgTrimStY = tempDir*UnitPlayerGSizeY;
         } else {
-            renderCamera.setCameraEffect(1,
+            playerLegImgTrimStY = 0;
+        }
+        playerImgTrimStX = playerLegImgTrimStX;
+        playerImgTrimStY = playerLegImgTrimStY;
+        
+        
+        if (!toFadeStage) {
+            HlM.Disable();
+            renderCamera.setScreenColor(254,0,0,1);
+            renderCamera.setAsyncFadeScreenColor(-3,0,0,2);
+            renderCamera.setAsyncInterruptFlag( 0b0000 , 0b0001 );
+            toFadeStage = true;
+            
+            player.soundPlay(
+                "pla_damaged",
+                "damage",
+                SEvolume/100
+            );
+
+        } else {
+            
+            renderCamera.setCameraEffect(
+                1,
                 1.5+(renderCamera.scA/128),
                 renderCamera.scA/10,
                 1,
                 renderCamera.e_valW,
                 2+(renderCamera.scA/255)
             );
+            
+            //if (renderCamera.scA >= 255){
+            if (renderCamera.asyncInterruptA){
+                actionStop = false;
+                toFadeStage = false;
+                mainStage.changeStage("GrandFloor");
+            }
         }
-    }
-    if (player.hp <= 0) {
-        if (!player.OVLOCK){
-            renderCamera.setScreenColor(254,1,1,0);
-        }
-        player.OVLOCK = true;
-
-        if (!player.invincible) {
-            player.invincibleTime = player.maxInvincibleTime;
-            player.invincible = true;
-            console.log(`executed! invincible time : ${player.invincibleTime}`);
-        }
-
+        
     }
 
     /*

@@ -627,7 +627,7 @@ export class sprite {
             const handler = this.myAudioHandlers[handlerKey];
             if (handler != null) {
                 SEM.stop(handler);
-                this.myAudioHandlers[handlerKey] = null;
+                delete this.myAudioHandlers[handlerKey];
             }
         } else {
             /*
@@ -642,7 +642,8 @@ export class sprite {
                 const handler = this.myAudioHandlers[key];
                 if (handler != null){
                     SEM.stop(handler);
-                    this.myAudioHandlers[key] = null;
+                    delete this.myAudioHandlers[key];
+                    //this.myAudioHandlers[key] = null;
                 }
             }
         }
@@ -656,11 +657,11 @@ export class sprite {
             Math.min(1,Math.max(-1,2*(this.px + renderCamera.camX + this.visualPX - ScWidth/2)/ScWidth)) :
             pan;
         
-        SEM.setPan(this.myAudioHandlers[`${handleID}${this.idx != null ? `-${this.idx}` : ''}`],panValue)
+        SEM.setPan(this.myAudioHandlers[`${handleID}${this.idx != null ? `-${this.idx}` : ''}`],panValue);
 
     }
     setSoundVolume(handleID,vol = SEvolume/100){
-        SEM.setVolume(this.myAudioHandlers[`${handleID}${this.idx != null ? `-${this.idx}` : ''}`],vol)
+        SEM.setVolume(this.myAudioHandlers[`${handleID}${this.idx != null ? `-${this.idx}` : ''}`],vol);
     }
 
     /**
@@ -1526,10 +1527,12 @@ export class Enemy extends sprite {
      * @param {Number} TILESIZE 1タイル当たりのピクセル数
      */
     EnemyAction(ColMap,TILESIZE,idx = null){
+        let noDamage = true;
+
         switch (this.type) {
             // DONE - 小さい岩。
             case "rocks":
-                
+                noDamage = false;
                 if (!this.initalized) {
                     this.myImg.setImage(img.imgList["NPC_rock_assets"]);
                     this.myImg.trimStX = 0;
@@ -1554,6 +1557,7 @@ export class Enemy extends sprite {
                 break;
             // DONE - 地を滑る岩。
             case "stone":
+                
                 if (this.collisionState & 0b10000 == 0b10000) {
                     this.ZAxisJump(randInt(-4,-6));
                 }
@@ -1665,6 +1669,7 @@ export class Enemy extends sprite {
                 break;
             // DONE - 落ちてくる岩
             case "fallRock":
+                
                 if (this.memory[0]){
                     this.setPos(this.px,this.py,-360);
                     this.memory[0] = 0;
@@ -1706,6 +1711,7 @@ export class Enemy extends sprite {
                 break;
             // DONE - 投げられた雪玉
             case "throwSnow":
+                
                 if (!this.initalized){
 
                     this.myImg.setImage(img.imgList["NPC_snowBall_assets"]);
@@ -1790,6 +1796,7 @@ export class Enemy extends sprite {
                 break;
             // DONE - 投げられて転がってくる雪玉
             case "rollingSnow":
+                noDamage = false;
                 if (!this.initalized){
 
                     this.myImg.setImage(img.imgList["NPC_snowBall_assets"]);
@@ -1915,6 +1922,7 @@ export class Enemy extends sprite {
                 break;
             // DONE - 落ちてくるツララ
             case "icicle":
+                
                 if (!this.initalized){
 
                     this.myImg.setImage(img.imgList["NPC_icicle_assets"]);
@@ -1966,6 +1974,7 @@ export class Enemy extends sprite {
                 break;
             // DONE - 敵にあてれる氷
             case "friendly_ice":
+                noDamage = false;
                 if (this.memory.length < 1){
                     this.memory.unshift(0);
                     this.memory.unshift(0);
@@ -2388,6 +2397,7 @@ export class Enemy extends sprite {
                 break;
             //フルーツたち
             case "wood_fruit":
+                noDamage = false;
                 if (!this.initalized){
                     this.memory.push(0);
                     this.setGravity(0.5);
@@ -2426,6 +2436,7 @@ export class Enemy extends sprite {
                 break;
             //跳ね返る木
             case "wood_boingWood":
+                noDamage = false;
                 if (!this.initalized){
                     
                     //this.memory.push(0);
@@ -2609,6 +2620,7 @@ export class Enemy extends sprite {
                 break;
             // DONE - ビームちゃん
             case "beam":
+                noDamage = false;
                 if (this.memory.length < 5){
                     console.error("enemy beam : not enough memory data.");
                     this.Unactivate();
@@ -2846,6 +2858,7 @@ export class Enemy extends sprite {
                 break;
             // DONE - 光の塔
             case "brightTower":
+                noDamage = false;
                 if (this.memory.length < 1){
         
                     this.sx = this.defaultSX;
@@ -2985,6 +2998,7 @@ export class Enemy extends sprite {
                 break;
             //バ～リアッ！
             case "boss_final_barrier":
+                noDamage = false;
                 if (this.memory.length < 1){
                     console.error("Enemy : boss_final_barrier : this.memory was invaild");
                     this.Unactivate();
@@ -3104,7 +3118,7 @@ export class Enemy extends sprite {
                 break;
             //
             case "boss_final_barrier_defender":
-                
+                noDamage = false;
                 if (!this.initalized){
                     //点滅の位相 [1]
                     this.memory.push(0);
@@ -3270,6 +3284,23 @@ export class Enemy extends sprite {
                 console.error(`Error : Undefined Enemy's property "type": "${this.type}"`)
         }
 
+        if (
+            noDamage &&
+            this.hitCheck(
+                plaAttackAABB.px,
+                plaAttackAABB.py,
+                plaAttackAABB.pz,
+                plaAttackAABB.sx,
+                plaAttackAABB.sy,
+                plaAttackAABB.sz
+            )
+        ){
+            this.soundPlay(
+                "pla_noDamaged",
+                "damage",
+                SEvolume/100
+            );
+        }
 
     }
 
@@ -3454,6 +3485,17 @@ export class Effect extends sprite {
                     }
                 break;
             case "particle_rock":
+                if (!this.initalized) {
+                    this.myImg.setImage(img.imgList["NPC_rock_assets"]);
+                    this.myImg.trimStX = 0;
+                    this.myImg.trimStY = 0;
+                    this.myImg.trimSizeX = 16;
+                    this.myImg.trimSizeY = 16;
+                    this.unitGraphicSizeX = this.myImg.trimSizeX;
+                    this.unitGraphicSizeY = this.myImg.trimSizeY;
+                    
+                    this.initalized = true;
+                }
                 this.setGravity(1);
                 this.EfMove(ColMap,TILESIZE);
 
@@ -3933,83 +3975,108 @@ export class Effect extends sprite {
 
                 break;
             case "WarpHole":
-
-                if (this.memory[0] < 10){
-                    //個人個人のメモリの初期化
-                    console.log(`generate success : ${this.memory[0]}`);
-                    this.memory[0] = this.memory[0]*10;
-                    this.setSize(
-                        this.sx,
-                        this.sy,
-                        this.sz,
-                        this.sx,
-                        this.sy,
-                        this.sz
-                    );
-                } else {
+                
+                if (!this.initalized) {
+                    this.myImg.setImage(img.imgList["gate"]);
+                    this.myImg.trimStX = 0;
+                    this.myImg.trimStY = 0;
+                    this.myImg.trimSizeX = 64;
+                    this.myImg.trimSizeY = 64;
+                    this.unitGraphicSizeX = this.myImg.trimSizeX;
+                    this.unitGraphicSizeY = this.myImg.trimSizeY;
                     
-                    const myStage = this.memory/10;
-                    //プレイヤーの距離に応じて透明度を設定
-                    const dist = -this.sx + ((player.px-this.px)**2+(player.py-this.py)**2)**0.5;
-                    const alpha = Math.ceil( 255 / Math.max(1, Math.min(255,2*(dist / (this.sx)) ) ) );
-
-                    
-
-                    //ラストステージ以外なら
-                    if (myStage != 5){
-                        
-                        //遊べるステージか？
-                        const canGo = enableGoStageList[myStage-1];
-
-                        //"Ef:WarpHole,<インデックス値>"として、{ [テキスト] , [ワールドx座標] , [ワールドy座標] , [RGBAカラー]}のフォーマットでリクエストをスタックする。
-                        textRenderRequestList[`Ef:${this.type},${idx},1`] = [`${myStage}ステージ入口`, this.px-TextSize*4.5, this.py+this.sy, [255,255,255,alpha]];
-                        textRenderRequestList[`Ef:${this.type},${idx},2`] = [mapDescriptionList[`Map_${myStage}`], this.px-TextSize*(mapDescriptionList[`Map_${myStage}`].length*0.6), this.py+this.sy+TextSize, [255,0,0,alpha]];
-                        
-                        if (canGo != 1) {
-                            this.grayscaleRatio = 1.0;
-                        } else {
-                            this.grayscaleRatio = 0.0;
-                        }
-
-                        if (canGo == 1 && this.hitCheck(
-                            player.px,
-                            player.py,
-                            player.pz,
-                            player.sx/2,
-                            player.sy/2,
-                            player.sz/2
-                        )){
-                            //stageChangeRequest = [`Map_${myStage}`,[1,1,1,254],[0,0,6,-6]];
-                            sendSCRequest([`Map_${myStage}`,[1,1,254,1],[0,0,-3,3]]);
-                        }
-                    } else {
-                        const canGo = enableGoStageList[4];
-
-                        if (canGo != 1) {
-                            this.grayscaleRatio = 1.0;
-                        } else {
-                            this.grayscaleRatio = 0.0;
-                        }
-
-                        textRenderRequestList[`Ef:${this.type},${idx},1`] = [`ラスボスステージ入口`, this.px-TextSize*7, this.py+this.sy, [255,255,255,alpha]];
-                        textRenderRequestList[`Ef:${this.type},${idx},2`] = [mapDescriptionList[`final`], this.px-TextSize*(mapDescriptionList[`final`].length*0.6), this.py+this.sy+TextSize, [255,0,0,alpha]];
-                        if (canGo != 1){
-                            
-                        }
-                        if (canGo == 1 && this.hitCheck(
-                            player.px,
-                            player.py,
-                            player.pz,
-                            player.sx/2,
-                            player.sy/2,
-                            player.sz/2
-                        )){
-                            //stageChangeRequest = [`Map_${myStage}`,[1,1,1,254],[0,0,6,-6]];
-                            sendSCRequest([`final`,[1,1,254,1],[0,0,-3,3]]);
-                        }
-                    }
-                    //renderText(`${this.memory/10}ステージ`,this.px-TextSize*4,this.py-this.sy);
+                    this.initalized = true;
                 }
+                
+                const myStage = this.memory/10;
+                //プレイヤーの距離に応じて透明度を設定
+                const dist = -this.sx + ((player.px-this.px)**2+(player.py-this.py)**2)**0.5;
+                const alpha = Math.ceil( 255 / Math.max(1, Math.min(255,2*(dist / (this.sx)) ) ) );
+
+                //npc.memory = [ <ステージ名> , <注釈> , <遊べるかどうか> ]
+                
+                const canGo = this.memory[2];
+
+                //"Ef:WarpHole,<インデックス値>"として、{ [テキスト] , [ワールドx座標] , [ワールドy座標] , [RGBAカラー]}のフォーマットでリクエストをスタックする。
+                textRenderRequestList[`Ef:${this.type},${this.memory[0]},1`] = [this.memory[0], this.px-TextSize*4.5, this.py+this.sy, [255,255,255,alpha]];
+                textRenderRequestList[`Ef:${this.type},${this.memory[0]},2`] = [this.memory[1], this.px-TextSize*(this.memory[1].length*0.6), this.py+this.sy+TextSize, [255,0,0,alpha]];
+                
+                if ((DebugMode || canGo)) {
+                    this.grayscaleRatio = 0.0;
+                } else {
+                    this.grayscaleRatio = 1.0;
+                }
+
+                if ((DebugMode || canGo) && this.hitCheck(
+                    player.px,
+                    player.py,
+                    player.pz,
+                    player.sx/2,
+                    player.sy/2,
+                    player.sz/2
+                )){
+                    //stageChangeRequest = [`Map_${myStage}`,[1,1,1,254],[0,0,6,-6]];
+                    sendSCRequest([this.memory[3],[1,1,254,1],[0,0,-3,3]]);
+                }
+
+                /*
+
+                //ラストステージ以外なら
+                if (myStage != 5){
+                    
+                    //遊べるステージか？
+                    const canGo = enableGoStageList[myStage-1];
+
+                    //"Ef:WarpHole,<インデックス値>"として、{ [テキスト] , [ワールドx座標] , [ワールドy座標] , [RGBAカラー]}のフォーマットでリクエストをスタックする。
+                    textRenderRequestList[`Ef:${this.type},${idx},1`] = [`${myStage}ステージ入口`, this.px-TextSize*4.5, this.py+this.sy, [255,255,255,alpha]];
+                    textRenderRequestList[`Ef:${this.type},${idx},2`] = [mapDescriptionList[`Map_${myStage}`], this.px-TextSize*(mapDescriptionList[`Map_${myStage}`].length*0.6), this.py+this.sy+TextSize, [255,0,0,alpha]];
+                    
+                    if (canGo != 1) {
+                        this.grayscaleRatio = 1.0;
+                    } else {
+                        this.grayscaleRatio = 0.0;
+                    }
+
+                    if (canGo == 1 && this.hitCheck(
+                        player.px,
+                        player.py,
+                        player.pz,
+                        player.sx/2,
+                        player.sy/2,
+                        player.sz/2
+                    )){
+                        //stageChangeRequest = [`Map_${myStage}`,[1,1,1,254],[0,0,6,-6]];
+                        sendSCRequest([`Map_${myStage}`,[1,1,254,1],[0,0,-3,3]]);
+                    }
+                } else {
+                    const canGo = enableGoStageList[4];
+
+                    if (canGo != 1) {
+                        this.grayscaleRatio = 1.0;
+                    } else {
+                        this.grayscaleRatio = 0.0;
+                    }
+
+                    textRenderRequestList[`Ef:${this.type},${idx},1`] = [`ラスボスステージ入口`, this.px-TextSize*7, this.py+this.sy, [255,255,255,alpha]];
+                    textRenderRequestList[`Ef:${this.type},${idx},2`] = [mapDescriptionList[`final`], this.px-TextSize*(mapDescriptionList[`final`].length*0.6), this.py+this.sy+TextSize, [255,0,0,alpha]];
+                    if (canGo != 1){
+                        
+                    }
+                    if (canGo == 1 && this.hitCheck(
+                        player.px,
+                        player.py,
+                        player.pz,
+                        player.sx/2,
+                        player.sy/2,
+                        player.sz/2
+                    )){
+                        //stageChangeRequest = [`Map_${myStage}`,[1,1,1,254],[0,0,6,-6]];
+                        sendSCRequest([`final`,[1,1,254,1],[0,0,-3,3]]);
+                    }
+                }
+                //renderText(`${this.memory/10}ステージ`,this.px-TextSize*4,this.py-this.sy);
+                */
+            
                 break;
             case "test":
                 
@@ -4465,6 +4532,7 @@ export class Boss extends Enemy {
                     setIsNowBossAnimationF(false);
                     this.waitFrameReset();
                     this.BossState++;
+                    //this.BossState = 8;
                     break;
                 //謎待機＆いろいろ初期化
                 case 4:
@@ -4506,6 +4574,15 @@ export class Boss extends Enemy {
                         }
                         //突進スピード
                         this.BossState++;
+                        
+                        this.soundPlay(
+                            "npc_stoneMoving",
+                            "moving",
+                            SEvolume/100,
+                            null,
+                            true
+                        );
+
                         this.BossMemory["MultSpeed"] = 4;
                         this.BossMemory["lastWallDist"] = this.BossMemory["wallDist"];
                         //console.log([this.BossMemory["tarX"],this.BossMemory["tarY"]]);
@@ -4528,7 +4605,18 @@ export class Boss extends Enemy {
                             this.animationFrame = mod(this.animationFrame,8);
                         }
                         this.BossMemory["wallDist"]++;
+                        this.setSoundPan("moving");
                     } else {
+
+                        this.soundStop("moving");
+
+                        this.soundPlay(
+                            "rockBossCollied",
+                            "Collied",
+                            SEvolume/200,
+                            null
+                        );
+
                         for (let i = 0; i<6+Math.round(Math.random()*8); i++){
                             let npcVX = 0;
                             let npcVY = 0;
@@ -4677,6 +4765,7 @@ export class Boss extends Enemy {
                             this.showflag = false;
                             this.BossState++;
                             this.forList["i"] = 0;
+                            break;
                         } else {
                             this.pz -= 24
                         }
@@ -4687,6 +4776,7 @@ export class Boss extends Enemy {
                 //落下～振動
                 case 9:
                     this.animationState = "waiting";
+                    console.log(this.forList.i);
                     if (this.pz < 0) {
                         if (this.pz > -600) {
                             this.showflag = true;
@@ -4697,7 +4787,16 @@ export class Boss extends Enemy {
                     } else {
                         this.pz = 0;
                         let [tpx,tpy] = [0,0];
-                        if (this.forList["i"] < 3+((this.hp <= this.MaxHp/2)*2)) {
+                        if (this.forList["i"] == 0) {
+                            
+                            this.soundPlay(
+                                "rockBossBreak",
+                                `earthquake`,
+                                SEvolume/200,
+                                null
+                            );
+
+                        } else if (this.forList["i"] < 3+((this.hp <= this.MaxHp/2)*2)) {
                             [tpx,tpy] = [
                                     randFloat(player.px-(TILESIZE*8),player.px+(TILESIZE*8)),
                                     randFloat(player.py-(TILESIZE*8),player.py+(TILESIZE*8))
@@ -4936,19 +5035,19 @@ export class Boss extends Enemy {
                     if (this.waitFrame(420)){
                         renderCamera.setVibCamera(-8,8,80);
                         this.allive = false;
-                        for (let i = 0; i<8; i++){
+                        for (let i = 0; i<16; i++){
                             EfM.spawnNPC(
                                 this.px,
                                 this.py,
                                 0,
-                                TILESIZE,
-                                TILESIZE,
-                                TILESIZE,
+                                TILESIZE*randFloat(0.25,0.75),
+                                TILESIZE*randFloat(0.25,0.75),
+                                TILESIZE*randFloat(0.25,0.75),
                                 "particle_rock",
                                 randFloat(-6,6),
                                 randFloat(-6,6),
                                 randFloat(-3,-8)*2
-                            )
+                            );
                         }
                         this.soundPlay(
                             "rockBossBreak",
@@ -4968,14 +5067,14 @@ export class Boss extends Enemy {
                         );
                     }
                     if (this.waitFrameC > 60) {
-                        if (this.waitFrameC%6 == 0){
+                        if (this.waitFrameC%3 == 0){
                             EfM.spawnNPC(
                                 this.px,
                                 this.py,
                                 0,
-                                TILESIZE,
-                                TILESIZE,
-                                TILESIZE,
+                                TILESIZE*randFloat(0.25,0.75),
+                                TILESIZE*randFloat(0.25,0.75),
+                                TILESIZE*randFloat(0.25,0.75),
                                 "particle_rock",
                                 randFloat(-3,3)*3,
                                 randFloat(-3,3)*3,
