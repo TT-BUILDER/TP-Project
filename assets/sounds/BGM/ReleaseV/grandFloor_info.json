@@ -1,0 +1,7 @@
+{
+    "intro" : false,
+    "loop" : true,
+    "type" : "BGM",
+    "file" : "GrandFloor.mp3",
+    "fileIntro" : null
+}

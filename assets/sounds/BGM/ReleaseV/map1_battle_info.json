@@ -2,6 +2,6 @@
     "intro" : false,
     "loop" : true,
     "type" : "BGM",
-    "file" : "map1_battle.mp3",
+    "file" : "rockBoss.mp3",
     "fileIntro" : null
 }
